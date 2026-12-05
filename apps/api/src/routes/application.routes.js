@@ -3,6 +3,7 @@ import { httpCreateApplication, httpDeleteApplication, httpDeleteApplications, h
 import { errorCatcher } from '../middlewares/error.js';
 import { isAuthenticated } from '../middlewares/isAuthenticated..js';
 import validateApplicationLetter from '../validation/application/application.validate.js';
+import { isAdmin } from '../middlewares/elevatedRole.js';
 
 const router = Router();
 
@@ -18,6 +19,7 @@ router.route('/')
         )
         .delete(
             errorCatcher(isAuthenticated),
+            errorCatcher(isAdmin),
             errorCatcher(httpDeleteApplications)
         );
 
@@ -40,4 +42,4 @@ router.route('/audition/:auditionPostId')
             errorCatcher(httpGetAuditionPostApplications)
         )
 
-export default router; 
+export default router;

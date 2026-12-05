@@ -12,6 +12,7 @@ import {
 import { errorCatcher } from '../middlewares/error.js';
 import { isAuthenticated } from '../middlewares/isAuthenticated..js';
 import validateAuditionPost from '../validation/auditionPost/auditionPost.validate.js';
+import { isAdmin, isDirectorOrProducer } from '../middlewares/elevatedRole.js';
 const router = Router();
 
 router
@@ -19,10 +20,15 @@ router
   .post(
     validateAuditionPost,
     errorCatcher(isAuthenticated),
+    errorCatcher(isDirectorOrProducer),
     errorCatcher(httpCreateAuditionPost)
   )
   .get(errorCatcher(isAuthenticated), errorCatcher(httpGetAuditionPosts))
-  .delete(errorCatcher(isAuthenticated), errorCatcher(httpDeleteAuditionPosts));
+  .delete(
+    errorCatcher(isAuthenticated),
+    errorCatcher(isAdmin),
+    errorCatcher(httpDeleteAuditionPosts)
+  );
 router
   .route('/search')
   .get(
