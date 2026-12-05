@@ -1,24 +1,40 @@
 import ApplicationModel from '../models/application.mongoose.js';
-import {
-  getAuditionPost,
-  getApplicationCount,
-  updateAuditionPost,
-} from './auditionpost.services.js';
+import AuditionPostModel from '../models/auditionPost.mongoose.js';
+import { ROLE, STATUS } from '../constants/enums.constants.js';
+import { ErrorResponse } from '../utils/errorResponse.js';
 
 async function createApplication(body, applicantId) {
   const newApplication = await ApplicationModel.create({
     ...body,
     applicantId,
+    applicationStatus: STATUS.PENDING,
+    statusHistory: [{ status: STATUS.PENDING, changedBy: applicantId }],
   });
-  const applicationCount = (await getApplicationCount(body.auditionPostId)) + 1;
-  await updateAuditionPost(body.auditionPostId, { applicationCount });
+  await AuditionPostModel.updateOne(
+    { _id: body.auditionPostId },
+    { $inc: { applicationCount: 1 } }
+  );
   return newApplication;
 }
 
-async function getApplications() {
-  return ApplicationModel.find()
+async function getApplications(user) {
+  const filter =
+    user.role === ROLE.ADMIN
+      ? {}
+      : {
+          $or: [
+            { applicantId: user._id },
+            {
+              auditionPostId: {
+                $in: await AuditionPostModel.find({ author: user._id }).distinct('_id'),
+              },
+            },
+          ],
+        };
+  return ApplicationModel.find(filter)
     .populate({ path: 'auditionPostId', populate: { path: 'author' } })
-    .populate('applicantId', 'id fullName email role talent');
+    .populate('applicantId', 'id fullName email role talent')
+    .populate('statusHistory.changedBy', 'id fullName role');
 }
 
 async function getAuditionPostApplications(auditionPostId) {
@@ -31,32 +47,45 @@ async function getAuditionPostApplications(auditionPostId) {
         select: 'id fullName email talent username ',
       },
     })
-    .populate('applicantId', 'id fullName email role talent username');
+    .populate('applicantId', 'id fullName email role talent username')
+    .populate('statusHistory.changedBy', 'id fullName role');
 }
 
 async function getApplication(filter) {
   return ApplicationModel.findOne(filter).populate(
     'applicantId',
     'id fullName email talent role verification'
-  );
+  ).populate('statusHistory.changedBy', 'id fullName role');
 }
 
-async function updateApplication(id, body) {
-  console.log('id: ', id);
-  console.log('body: ', body);
-  return ApplicationModel.updateOne({ _id: id }, body);
+async function updateApplication(id, body, changedBy, currentStatus) {
+  const update = { $set: body };
+  let filter = { _id: id };
+
+  if (body.applicationStatus && body.applicationStatus !== currentStatus) {
+    filter.applicationStatus = currentStatus;
+    update.$push = {
+      statusHistory: { status: body.applicationStatus, changedBy },
+    };
+  }
+
+  const result = await ApplicationModel.updateOne(filter, update, { runValidators: true });
+  const matchedCount = result.matchedCount ?? result.n;
+  if (matchedCount === 0) {
+    throw new ErrorResponse('Application status changed before this update', 409);
+  }
+  return result;
 }
 
 async function deleteApplication(id) {
-  const application = await getApplication({ _id: id });
-  const auditionPost = await getAuditionPost(application.auditionPostId);
-  if (auditionPost) {
-    console.log(auditionPost._id);
-    const applicationCount = (await getApplicationCount(auditionPost._id)) - 1;
-    console.log(applicationCount);
-    await updateAuditionPost(auditionPost._id, { applicationCount });
+  const deleted = await ApplicationModel.findByIdAndDelete(id);
+  if (deleted) {
+    await AuditionPostModel.updateOne(
+      { _id: deleted.auditionPostId },
+      { $inc: { applicationCount: -1 } }
+    );
   }
-  return ApplicationModel.findByIdAndDelete(id);
+  return deleted;
 }
 
 async function deleteApplications() {
