@@ -14,6 +14,12 @@ const MessageSchema = new mongoose.Schema(
     },
     text: {
       type: String,
+      required: true,
+      maxlength: 4000,
+    },
+    readAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }
