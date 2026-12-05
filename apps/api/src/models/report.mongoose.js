@@ -15,7 +15,30 @@ const reportSchema = mongoose.Schema(
     reason: {
       type: String,
       required: true,
+      minlength: 10,
+      maxlength: 1000,
     },
+    decision: {
+      type: String,
+      enum: ['pending', 'dismissed', 'actioned'],
+      default: 'pending',
+      required: true,
+    },
+    action: {
+      type: String,
+      enum: ['none', 'deactivate'],
+      default: 'none',
+      required: true,
+    },
+    adminNote: {
+      type: String,
+      maxlength: 1000,
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    reviewedAt: Date,
   },
   {
     timestamps: true,

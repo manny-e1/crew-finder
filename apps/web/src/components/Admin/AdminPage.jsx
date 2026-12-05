@@ -5,6 +5,7 @@ import AdminApplicationsList from './AdminApplicationsList';
 import AdminPostsList from './AdminPostsList';
 import { SideBar } from './AdminSideBar';
 import AdminUsersList from './AdminUsersList';
+import AdminReportsList from './AdminReportsList';
 
 function AdminPage() {
   const search = useLocation().search;
@@ -26,6 +27,9 @@ function AdminPage() {
         </div>
         <div label="Applications">
           <AdminApplicationsList />
+        </div>
+        <div label="Reports">
+          <AdminReportsList />
         </div>
       </SideBar>
     </div>

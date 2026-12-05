@@ -53,7 +53,14 @@ async function loginUser({ email, password }) {
   const user = await getUser({ email });
 
   if (!user) throw new ErrorResponse('Wrong credentials', 404);
-  if (!user.isActive) throw new ErrorResponse('Please confirm your email first', 403);
+  if (!user.isActive) {
+    throw new ErrorResponse(
+      user.deactivatedAt
+        ? 'This account has been deactivated. Contact support.'
+        : 'Please confirm your email first',
+      403
+    );
+  }
   const matchPassword = await validatePassword(password, user.password);
 
   if (!matchPassword) throw new ErrorResponse('Wrong credentials', 404);

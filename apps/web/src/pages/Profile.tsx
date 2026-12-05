@@ -2,7 +2,7 @@ import { MapPinIcon, PencilIcon } from '@heroicons/react/24/solid';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useAtom } from 'jotai';
-import { MouseEvent } from 'react';
+import { FormEvent, MouseEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   editButtonVisibilityAtom,
@@ -22,6 +22,7 @@ import { getUserDetail, IUser } from '../services/userService';
 import { Role } from '../enums/enums';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 import { createConversation } from '../services/messagingService';
+import { reportUser } from '../services/reportService';
 
 type EndorsementError = AxiosError<{ message: string } | any>;
 
@@ -38,6 +39,9 @@ function Profile() {
   const { id } = useParams();
 
   const [currentUser, setCurrentUser] = useAtom(currentUserAtom);
+  const [isReporting, setIsReporting] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportSubmitted, setReportSubmitted] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editButtonVisibility, setEditButtonVisibility] = useAtom(
@@ -149,6 +153,18 @@ function Profile() {
       navigate('/messages', { state: { conversationId: conversation._id } });
     },
   });
+  const reportMutation = useMutation(reportUser, {
+    onSuccess: () => {
+      setReportReason('');
+      setIsReporting(false);
+      setReportSubmitted(true);
+    },
+  });
+  const submitReport = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id) return;
+    reportMutation.mutate({ reportedUser: id, reason: reportReason.trim() });
+  };
 
   if (isLoading)
     return <div className="flex w-full justify-center">Loading...</div>;
@@ -422,6 +438,52 @@ function Profile() {
         >
           Endorse
         </button>
+      )}
+      {currentUser?.id !== user._id && (
+        <section className="mx-auto mt-6 max-w-3xl rounded-lg border bg-white p-5">
+          {reportSubmitted ? (
+            <p className="text-sm text-green-700">Thanks. Your report has been sent for review.</p>
+          ) : (
+            <>
+              <button
+                className="text-sm text-gray-600 underline"
+                onClick={() => setIsReporting((open) => !open)}
+                type="button"
+              >
+                {isReporting ? 'Cancel report' : 'Report this profile'}
+              </button>
+              {isReporting && (
+                <form className="mt-3 space-y-3" onSubmit={submitReport}>
+                  <label className="block text-sm font-medium" htmlFor="reportReason">
+                    Tell us what happened
+                  </label>
+                  <textarea
+                    className="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                    id="reportReason"
+                    maxLength={1000}
+                    minLength={10}
+                    onChange={(event) => setReportReason(event.target.value)}
+                    required
+                    rows={4}
+                    value={reportReason}
+                  />
+                  {reportMutation.error && (
+                    <p className="text-sm text-red-600">
+                      {(reportMutation.error as AxiosError<{ message?: string }>).response?.data?.message || 'Could not submit this report.'}
+                    </p>
+                  )}
+                  <button
+                    className="rounded bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+                    disabled={reportReason.trim().length < 10 || reportMutation.isLoading}
+                    type="submit"
+                  >
+                    {reportMutation.isLoading ? 'Sending…' : 'Submit report'}
+                  </button>
+                </form>
+              )}
+            </>
+          )}
+        </section>
       )}
     </div>
   );
