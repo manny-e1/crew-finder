@@ -6,7 +6,15 @@ function AdminApplicationsList() {
   const queryClient = useQueryClient();
   const { data: applications = [], isLoading, error } = useQuery(['adminApplications'], getAllApplications);
   const deleteMutation = useMutation(deleteApplication, {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminApplications'] }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['adminApplications'] }),
+        queryClient.invalidateQueries({ queryKey: ['applications'] }),
+        queryClient.invalidateQueries({ queryKey: ['auditionPost'] }),
+        queryClient.invalidateQueries({ queryKey: ['searchAudition'] }),
+        queryClient.invalidateQueries({ queryKey: ['auditionPosts'] }),
+      ]);
+    },
   });
 
   if (isLoading) return <p className="p-4">Loading applications…</p>;

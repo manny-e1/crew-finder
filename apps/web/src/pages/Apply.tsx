@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { createApplication } from '../services/applicationService';
@@ -10,6 +10,7 @@ function Apply() {
   const { id } = useParams();
 
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { isLoading, error, mutate } = useMutation<
     any,
@@ -24,7 +25,13 @@ function Apply() {
     >,
     { auditionPostId: string; applicationLetter: string }
   >(createApplication, {
-    onSuccess: (_) => {
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['auditionPost', 'detail', id] }),
+        queryClient.invalidateQueries({ queryKey: ['applications'] }),
+        queryClient.invalidateQueries({ queryKey: ['searchAudition'] }),
+        queryClient.invalidateQueries({ queryKey: ['auditionPosts'] }),
+      ]);
       navigate(`/auditions/${id}`);
     },
   });
