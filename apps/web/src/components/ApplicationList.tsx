@@ -46,18 +46,27 @@ function ApplicationList({ auditionPostId }: { auditionPostId: string }) {
     <div className="mt-2 bg-white">
       <div className="flex items-center justify-center space-x-1 pt-3 pb-2">
         <input
-          type="text"
           className="focus:co h-8 w-96 rounded-full border-indigo-500 text-sm font-light outline-none focus:border-indigo-700"
+          aria-label="Search applications"
+          type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <MagnifyingGlassIcon className="h-6 bg-transparent text-indigo-400" />
       </div>
-      {searchApplication?.map((application) => (
-        <div className="rounded-xl border-b bg-white p-5" key={application._id}>
-          <ApplicationCard application={application} />
-        </div>
-      ))}
+      {searchApplication?.length ? (
+        searchApplication.map((application) => (
+          <div className="rounded-xl border-b bg-white p-5" key={application._id}>
+            <ApplicationCard application={application} />
+          </div>
+        ))
+      ) : (
+        <p className="p-5 text-center text-sm text-gray-600">
+          {search.trim()
+            ? 'No applications match your search.'
+            : 'No applications have been submitted yet.'}
+        </p>
+      )}
     </div>
   );
 }

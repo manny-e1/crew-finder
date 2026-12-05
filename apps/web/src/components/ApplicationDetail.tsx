@@ -165,8 +165,9 @@ function ApplicationDetail({
               {application?.applicationStatus === Status.PENDING ? (
                 <div className="flex justify-evenly">
                   <button
-                    className="rounded-full bg-green-500 py-0.5 px-10"
-                    type="submit"
+                    className="rounded-full bg-green-500 py-0.5 px-10 disabled:opacity-50"
+                    disabled={isUpdating}
+                    type="button"
                     onClick={(e) => {
                       submitHandler(e, Status.APPROVED);
                     }}
@@ -176,8 +177,9 @@ function ApplicationDetail({
                   {isUpdating && <p className="text-sm">Updating...</p>}
 
                   <button
-                    className="rounded-full bg-red-500 py-0.5 px-10"
-                    type="submit"
+                    className="rounded-full bg-red-500 py-0.5 px-10 disabled:opacity-50"
+                    disabled={isUpdating}
+                    type="button"
                     onClick={(e) => {
                       submitHandler(e, Status.REJECTED);
                     }}
@@ -188,8 +190,9 @@ function ApplicationDetail({
               ) : (
                 <div className="flex justify-evenly">
                   <button
-                    className="rounded-full bg-yellow-400 py-0.5 px-10"
-                    type="submit"
+                    className="rounded-full bg-yellow-400 py-0.5 px-10 disabled:opacity-50"
+                    disabled={isUpdating}
+                    type="button"
                     onClick={(e) => {
                       submitHandler(e, Status.PENDING);
                     }}
