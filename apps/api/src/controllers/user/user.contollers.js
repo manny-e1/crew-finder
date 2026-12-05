@@ -1,4 +1,3 @@
-import UserModel from '../../models/user.mongoose.js';
 import {
   deleteUser,
   deleteUsers,
@@ -11,7 +10,9 @@ import { ErrorResponse } from '../../utils/errorResponse.js';
 
 async function httpGetUsers(req, res) {
   const query = req.query.search ?? '';
-  console.log(query);
+  if (typeof query !== 'string' || query.length > 100) {
+    throw new ErrorResponse('Search must be 100 characters or fewer', 400);
+  }
   res.status(200).json(await getMatchingUsers(query));
 }
 
@@ -43,7 +44,12 @@ async function httpGetAllUsers(req, res) {
 // }
 
 async function httpGetUser(req, res) {
-  res.status(200).json(await getUser({ _id: req.params.id }));
+  const user = await getUser(
+    { _id: req.params.id },
+    '_id fullName username role talent otherTalents gender address avatar bio links showcasePics showcaseVids certifications createdAt'
+  );
+  if (!user) throw new ErrorResponse('User does not exist', 404);
+  res.status(200).json(user);
 }
 
 async function httpDeleteUser(req, res) {
@@ -55,18 +61,15 @@ async function httpDeleteUser(req, res) {
 }
 
 async function httpUpdateSelf(req, res) {
-  console.log(req.body);
-  let body = {};
-  if (req.file && req.file.path) {
-    console.log(req.file.path);
-    if (!req.file.originalname.match(/\.(jpg|JPG|jpeg|JPEG|png|PNG)$/))
-      throw new error('Only image files (jpg, jpeg, png) are allowed!', 400);
-    Object.assign(body, {
-      showcasePics: req.file.path,
-    });
-  }
+  const body = { ...req.body };
+  const files = req.files || {};
+  const avatar = files.avatar?.[0];
+  const showcasePics = files.showcasePics || [];
 
-  body = { ...body, ...req.body };
+  if (avatar) body.avatar = avatar.path;
+  if (showcasePics.length) {
+    body.showcasePics = showcasePics.map((file) => file.path);
+  }
 
   res.status(200).json(await updateSelf(req.user._id, body));
 }
