@@ -1,70 +1,49 @@
-# Getting Started with Create React App
+# Crew Finder web app
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Crew Finder helps creative professionals discover audition opportunities, build talent profiles, apply to posts, and communicate with production teams. This repository contains the React and TypeScript web client, built with Vite.
 
-## Available Scripts
+## Run locally
 
-In the project directory, you can run:
+Install dependencies with Yarn from this directory:
 
-### `npm start`
+```sh
+yarn install
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Create a `.env` file in the project root and point the client at the running API:
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+```sh
+VITE_API_URL=http://localhost:5000
+```
 
-### `npm test`
+Start the development server:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```sh
+yarn start
+```
 
-### `npm run build`
+Vite prints the local address when the server is ready. The API and its required database and email settings are documented in the [backend repository](https://github.com/manny-e1/crew_finder_backend).
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Production build
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Set `VITE_API_URL` to the deployed API origin, then run:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```sh
+yarn build
+```
 
-### `npm run eject`
+Vite writes the production site to `dist/`. Serve that directory from a static host configured to send application routes back to `index.html`.
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+## Main features
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+- Search audition posts by their available filters and sort order
+- Browse talent profiles and endorsements
+- Apply to auditions and review application status history
+- Review applications for auditions you manage
+- Message other members and manage a personal profile
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+## Notes
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- The Vite development server uses the script named `start` in `package.json`.
+- The repository currently defines a production build script but no test script.
+- Keep deployment credentials and local `.env` values out of source control.
