@@ -36,8 +36,6 @@ export const getFavoriteById = async (
 export const checkFavorite = async (
   auditionPostId: string
 ): Promise<CheckFavorite> => {
-  console.log('check', auditionPostId);
-
   const res = await axios.get(`/favorites/check/${auditionPostId}`);
   return res.data;
 };

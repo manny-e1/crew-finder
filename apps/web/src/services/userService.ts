@@ -11,7 +11,11 @@ export interface IUser {
   phoneNumber?: string;
   otherTalents?: Talent[];
   bio?: string;
+  links?: string[];
   avatar?: string;
+  showcasePics?: string[];
+  showcaseVids?: string[];
+  certifications?: string[];
   birthdate?: Date;
   gender?: string;
   address?: {
@@ -33,6 +37,7 @@ export type UserUpdateType = {
 
   phoneNumber?: string;
   otherTalents?: Talent[];
+  links?: string[];
 };
 
 export const getUserDetail = async (id: string): Promise<IUser> => {
@@ -50,7 +55,9 @@ export const getAllUsers = async (): Promise<IUser[]> => {
   return res.data;
 };
 
-export const updateUser = async (data: UserUpdateType): Promise<any> => {
+export const updateUser = async (
+  data: UserUpdateType | FormData
+): Promise<IUser & { token?: string }> => {
   const res = await axios.put('/users/update', data);
   return res.data;
 };
