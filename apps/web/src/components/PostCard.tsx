@@ -1,3 +1,5 @@
+import { formatDistanceToNow } from 'date-fns';
+import { ClockIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 import CatagoryButton from './CategoryButton';
 import { IAuditionPost } from '../services/auditionPostService';
@@ -26,6 +28,37 @@ function PostCard({
               Posted by: {auditionPost?.author?.fullName}
             </p>
           )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
+            {auditionPost.region && (
+              <span className="inline-flex items-center gap-1">
+                <MapPinIcon aria-hidden="true" className="h-4 w-4" />
+                {auditionPost.region}
+              </span>
+            )}
+            {auditionPost.createdAt && (
+              <time
+                className="inline-flex items-center gap-1"
+                dateTime={new Date(auditionPost.createdAt).toISOString()}
+              >
+                <ClockIcon aria-hidden="true" className="h-4 w-4" />
+                Posted{' '}
+                {formatDistanceToNow(new Date(auditionPost.createdAt), {
+                  addSuffix: true,
+                })}
+              </time>
+            )}
+            <span
+              className={
+                auditionPost.isAcceptingApplication
+                  ? 'text-green-700'
+                  : 'text-gray-500'
+              }
+            >
+              {auditionPost.isAcceptingApplication
+                ? 'Accepting applications'
+                : 'Applications closed'}
+            </span>
+          </div>
         </div>
 
         <p className="flex-grow pt-2 text-sm text-gray-500 line-clamp-1 sm:line-clamp-2 lg:line-clamp-3">
