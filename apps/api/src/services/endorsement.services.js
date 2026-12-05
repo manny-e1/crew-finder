@@ -12,16 +12,13 @@ async function endorseUser(endorserId, endorseeId) {
   if (endorsee.role === ROLE.PRO_DIRECTOR)
     throw new ErrorResponse("Can't endorse directors or producers", 400);
   const alreadyEndorsed = await EndorsementModel.findOne({
-    endorserId: endorserId,
-    endorseeId: endorseeId,
+    endorser: endorserId,
+    endorsee: endorseeId,
   });
 
   if (alreadyEndorsed)
-    throw new Error('You have already endorsed this user', 400);
-  const endorsed = await EndorsementModel.create({
-    endorserId,
-    endorseeId,
-  });
+    throw new ErrorResponse('You have already endorsed this user', 409);
+  const endorsed = await EndorsementModel.create({ endorser: endorserId, endorsee: endorseeId });
   const famous = await UserModel.find({
     $and: [{ role: ROLE.PRO_DIRECTOR }, { verification: VERIFICATION.FAMOUS }],
   });
@@ -30,13 +27,13 @@ async function endorseUser(endorserId, endorseeId) {
 
   const endorsementCount = await EndorsementModel.find({
     $and: [
-      { endorseeId: endorseeId },
+      { endorsee: endorseeId },
       {
-        endorserId: { $in: [...famousIds] },
+        endorser: { $in: [...famousIds] },
       },
     ],
   });
-  if (endorsementCount > 5) {
+  if (endorsementCount.length > 5) {
     await UserModel.updateOne(
       { _id: endorseeId },
       { verification: VERIFICATION.ENDORSED }
@@ -56,16 +53,16 @@ async function getEndorsementByID(id) {
 }
 
 async function getGivenEndorsements(endorserId) {
-  return EndorsementModel.find({ endorserId }).populate(
+  return EndorsementModel.find({ endorser: endorserId }).populate(
     'endorsee',
-    'id fullName role verification email'
+    'id fullName role verification'
   );
 }
 
 async function getReceivedEndorsements(endorseeId) {
-  return EndorsementModel.find({ endorseeId }).populate(
+  return EndorsementModel.find({ endorsee: endorseeId }).populate(
     'endorser',
-    'id fullName role verification email'
+    'id fullName role verification'
   );
 }
 
@@ -73,7 +70,7 @@ async function deleteEndorsements() {
   return EndorsementModel.deleteMany();
 }
 async function deleteEndorsement(id) {
-  return EndorsementModel.deleteById(id);
+  return EndorsementModel.findByIdAndDelete(id);
 }
 
 export {
