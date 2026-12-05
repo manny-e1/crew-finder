@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { differenceInYears } from 'date-fns';
+import { useMemo, useState } from 'react';
 import UsersList from '../components/UsersList';
-import { format } from 'timeago.js';
 import { useLocation } from 'react-router-dom';
 import { getUsers, IUser } from '../services/userService';
 import { useQuery } from '@tanstack/react-query';
@@ -27,27 +27,39 @@ function UserSearchPage() {
   const filteredUsers = useMemo(
     () =>
       users?.filter(
-        (user: IUser) =>
-          parseInt(format(user?.birthdate!).split(' ')[0]) > min &&
-          parseInt(format(user?.birthdate!).split(' ')[0]) < max &&
-          user?.address?.region?.toLowerCase().includes(region.toLowerCase()) &&
-          user?.gender?.toLowerCase().includes(sex.toLowerCase())
+        (user: IUser) => {
+          const age = user.birthdate
+            ? differenceInYears(new Date(), new Date(user.birthdate))
+            : undefined;
+          return (
+            age !== undefined &&
+            age >= min &&
+            age <= max &&
+            user.address?.region?.toLowerCase().includes(region.toLowerCase()) &&
+            user.gender?.toLowerCase().includes(sex.toLowerCase())
+          );
+        }
       ),
     [users, min, max, region, sex]
   );
 
-  if (isLoading) return <p className="flex justify-center">Loading...</p>;
+  if (isLoading)
+    return <p className="flex justify-center py-8">Loading talent...</p>;
   if (error)
     return (
-      <p className="flex justify-center">{error.response?.data['message']}</p>
+      <p className="flex justify-center py-8 text-red-600">
+        {error.response?.data.message || error.message}
+      </p>
     );
 
   return (
     <div>
       <div className="mt-5 flex justify-center space-x-5">
         <div className="flex space-x-2">
-          <p>age:</p>
+          <label htmlFor="minAge">Age:</label>
           <input
+            id="minAge"
+            aria-label="Minimum age"
             className="h-7 w-20"
             type="number"
             placeholder="min"
@@ -55,6 +67,7 @@ function UserSearchPage() {
             onChange={(e) => setMin(+e.target.value)}
           />
           <input
+            aria-label="Maximum age"
             className="h-7 w-20"
             type="number"
             placeholder="max"
@@ -65,8 +78,9 @@ function UserSearchPage() {
           />
         </div>
         <div className="flex space-x-2">
-          <p>region:</p>
+          <label htmlFor="userRegion">Region:</label>
           <input
+            id="userRegion"
             className="h-7 w-24"
             type="text"
             placeholder="region"
@@ -74,8 +88,9 @@ function UserSearchPage() {
           />
         </div>
         <div className="flex space-x-2">
-          <p>sex:</p>
+          <label htmlFor="userGender">Gender:</label>
           <input
+            id="userGender"
             className="h-7 w-20"
             type="text"
             placeholder="male"
@@ -83,9 +98,15 @@ function UserSearchPage() {
           />
         </div>
       </div>
-      {filteredUsers?.map((user: IUser) => (
-        <UsersList key={user?._id} user={user} />
-      ))}
+      {filteredUsers?.length ? (
+        filteredUsers.map((user: IUser) => (
+          <UsersList key={user._id} user={user} />
+        ))
+      ) : (
+        <p className="py-8 text-center text-gray-600">
+          No talent profiles match these filters.
+        </p>
+      )}
     </div>
   );
 }
