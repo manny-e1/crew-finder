@@ -1,10 +1,16 @@
 import multer from 'multer';
-import { Readable } from 'stream';
+import { randomBytes } from 'crypto';
+import { promises as fs } from 'fs';
+import os from 'os';
 import cloudinaryV2 from '../config/cloudinary.js';
 import { ErrorResponse } from './errorResponse.js';
 
 const uploadParser = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({
+    destination: (req, file, callback) => callback(null, os.tmpdir()),
+    filename: (req, file, callback) =>
+      callback(null, randomBytes(16).toString('hex')),
+  }),
   limits: {
     files: 11,
     fileSize: 5 * 1024 * 1024,
@@ -25,11 +31,19 @@ const uploadParser = multer({
   },
 });
 
-function hasValidImageSignature(file) {
-  const bytes = file.buffer;
+async function hasValidImageSignature(file) {
+  const handle = await fs.open(file.tempPath, 'r');
+  const bytes = Buffer.alloc(8);
+  let bytesRead;
+  try {
+    ({ bytesRead } = await handle.read(bytes, 0, bytes.length, 0));
+  } finally {
+    await handle.close();
+  }
+
   if (file.mimetype === 'image/jpeg') {
     return (
-      bytes.length >= 3 &&
+      bytesRead >= 3 &&
       bytes[0] === 0xff &&
       bytes[1] === 0xd8 &&
       bytes[2] === 0xff
@@ -37,7 +51,7 @@ function hasValidImageSignature(file) {
   }
   if (file.mimetype === 'image/png') {
     return (
-      bytes.length >= 8 &&
+      bytesRead >= 8 &&
       bytes[0] === 0x89 &&
       bytes[1] === 0x50 &&
       bytes[2] === 0x4e &&
@@ -52,45 +66,43 @@ function hasValidImageSignature(file) {
 }
 
 function uploadToCloudinary(file) {
-  return new Promise((resolve, reject) => {
-    const cloudinaryStream = cloudinaryV2.uploader.upload_stream(
-      {
-        folder: 'crew finder',
-        resource_type: 'image',
-        transformation: [{ width: 500, height: 500, crop: 'limit' }],
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        if (!result?.secure_url || !result?.public_id) {
-          return reject(new Error('Image upload did not return a Cloudinary URL'));
-        }
-        file.path = result.secure_url;
-        file.cloudinaryPublicId = result.public_id;
-        resolve();
+  return cloudinaryV2.uploader
+    .upload(file.tempPath, {
+      folder: 'crew finder',
+      resource_type: 'image',
+      transformation: [{ width: 500, height: 500, crop: 'limit' }],
+    })
+    .then((result) => {
+      if (!result?.secure_url || !result?.public_id) {
+        throw new Error('Image upload did not return a Cloudinary URL');
       }
-    );
-    cloudinaryStream.on('error', reject);
-
-    Readable.from([file.buffer]).pipe(cloudinaryStream);
-  });
+      file.path = result.secure_url;
+      file.cloudinaryPublicId = result.public_id;
+    });
 }
 
 async function uploadVerifiedImages(req, next) {
   const files = Object.values(req.files || {}).flat();
-  if (files.some((file) => !hasValidImageSignature(file))) {
-    return next(
-      new ErrorResponse('The uploaded file is not a valid JPG or PNG image', 400)
-    );
-  }
-
+  files.forEach((file) => {
+    file.tempPath = file.path;
+  });
   const uploadedFiles = [];
+  let uploadError;
   try {
+    for (const file of files) {
+      if (!(await hasValidImageSignature(file))) {
+        throw new ErrorResponse(
+          'The uploaded file is not a valid JPG or PNG image',
+          400
+        );
+      }
+    }
     for (const file of files) {
       await uploadToCloudinary(file);
       uploadedFiles.push(file);
     }
-    return next();
   } catch (error) {
+    uploadError = error;
     await Promise.all(
       uploadedFiles.map((file) =>
         Promise.resolve()
@@ -98,8 +110,11 @@ async function uploadVerifiedImages(req, next) {
           .catch(() => undefined)
       )
     );
-    return next(error);
   }
+  await Promise.all(
+    files.map((file) => fs.unlink(file.tempPath).catch(() => undefined))
+  );
+  return uploadError ? next(uploadError) : next();
 }
 
 const upload = {
