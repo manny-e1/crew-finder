@@ -13,6 +13,7 @@ import CatagoryButton from '../components/CategoryButton';
 import EditProfile from '../components/EditProfile';
 import ImageUpload from '../components/ImageUpload';
 import {
+  deleteEndorsement,
   endorseUser,
   getGivenEndorsements,
   getReceivedEndorsements,
@@ -62,12 +63,14 @@ function Profile() {
     isLoading: givenEndorsementsLoading,
     data: givenEndorsements,
     error: givenEndorsementsError,
-    refetch,
   } = useQuery<IEndorsement[], EndorsementError>(
-    ['givenEndorsements', id],
+    ['givenEndorsements', currentUser?.id],
     getGivenEndorsements,
     {
-      enabled: user?._id !== currentUser?.id && user?.role === Role.proDirector,
+      enabled:
+        currentUser?.role === Role.proDirector &&
+        user?._id !== currentUser?.id &&
+        user?.role !== Role.proDirector,
     }
   );
   const {
@@ -84,16 +87,42 @@ function Profile() {
   const {
     isLoading: endorseUserLoading,
     error: endorseUserError,
-    mutate,
+    mutate: createEndorsement,
   } = useMutation<any, EndorsementError, { endorseeId: string }>(endorseUser, {
-    onSuccess: (_) => {
-      refetch();
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['givenEndorsements', currentUser?.id] });
+      queryClient.invalidateQueries({ queryKey: ['receivedEndorsements', id] });
     },
+  });
+  const {
+    isLoading: removeEndorsementLoading,
+    error: removeEndorsementError,
+    mutate: removeEndorsement,
+  } = useMutation<any, EndorsementError, string>(deleteEndorsement, {
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['givenEndorsements', currentUser?.id] });
+      queryClient.invalidateQueries({ queryKey: ['receivedEndorsements', id] });
+    },
+  });
+
+  const canEndorse =
+    currentUser?.role === Role.proDirector &&
+    currentUser.id !== id &&
+    user?.role !== Role.proDirector;
+  const existingEndorsement = givenEndorsements?.find((given) => {
+    const endorseeId =
+      typeof given.endorsee === 'string' ? given.endorsee : given.endorsee?._id;
+    return endorseeId === id;
   });
 
   const endorseHandler = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    mutate({ endorseeId: id! });
+    if (id) createEndorsement({ endorseeId: id });
+  };
+
+  const removeEndorsementHandler = (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (existingEndorsement) removeEndorsement(existingEndorsement._id);
   };
 
   const unhideImageUpload = (e: MouseEvent<HTMLDivElement>) => {
@@ -406,7 +435,11 @@ function Profile() {
               </p>
             ) : (
               receivedEndorsements?.map((received) => (
-                <p>{(received?.endorser as IUser).fullName}</p>
+                <p key={received._id}>
+                  {typeof received.endorser === 'string'
+                    ? 'Crew Finder member'
+                    : received.endorser.fullName}
+                </p>
               ))
             )}
           </div>
@@ -423,21 +456,37 @@ function Profile() {
           </button>
         </div> */}
       </div>
-      {givenEndorsements?.some(
-        (given) => (given.endorsee as IUser)._id === id
-      ) ? (
-        <button
-          className="mx-auto flex rounded-full bg-red-500 py-2 px-4"
-        >
-          remove Endorse
-        </button>
-      ) : (
-        <button
-          className="mx-auto flex rounded-full bg-green-500 py-2 px-4"
-          onClick={endorseHandler}
-        >
-          Endorse
-        </button>
+      {canEndorse && (
+        <div className="mx-auto mt-4 max-w-3xl">
+          {givenEndorsementsError && (
+            <p className="mb-2 text-center text-sm text-red-600">
+              Could not load your endorsements.
+            </p>
+          )}
+          {(endorseUserError || removeEndorsementError) && (
+            <p className="mb-2 text-center text-sm text-red-600">
+              {(endorseUserError as EndorsementError | undefined)?.response?.data?.message ||
+                (removeEndorsementError as EndorsementError | undefined)?.response?.data?.message ||
+                'Could not update this endorsement.'}
+            </p>
+          )}
+          <button
+            className={`mx-auto flex rounded-full py-2 px-4 text-white disabled:opacity-50 ${existingEndorsement ? 'bg-red-600' : 'bg-green-600'}`}
+            disabled={givenEndorsementsLoading || endorseUserLoading || removeEndorsementLoading}
+            onClick={existingEndorsement ? removeEndorsementHandler : endorseHandler}
+            type="button"
+          >
+            {givenEndorsementsLoading
+              ? 'Checking…'
+              : endorseUserLoading
+                ? 'Endorsing…'
+                : removeEndorsementLoading
+                  ? 'Removing…'
+                  : existingEndorsement
+                    ? 'Remove endorsement'
+                    : 'Endorse profile'}
+          </button>
+        </div>
       )}
       {currentUser?.id !== user._id && (
         <section className="mx-auto mt-6 max-w-3xl rounded-lg border bg-white p-5">
