@@ -25,6 +25,15 @@ import { createConversation } from '../services/messagingService';
 
 type EndorsementError = AxiosError<{ message: string } | any>;
 
+function externalUrl(value: string) {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function Profile() {
   const { id } = useParams();
 
@@ -122,6 +131,12 @@ function Profile() {
     {
       label: 'Location',
       complete: Boolean(user?.address?.country && user?.address?.region),
+    },
+    {
+      label: 'Portfolio',
+      complete: Boolean(
+        user?.links?.length || user?.showcasePics?.length || user?.showcaseVids?.length || user?.certifications?.length
+      ),
     },
   ];
   const completedProfileSections = profileSections.filter((section) => section.complete).length;
@@ -296,6 +311,76 @@ function Profile() {
             </div>
           </div>
         </div>
+        <section className="space-y-4 border-b-2 px-5 py-4">
+          <h2 className="text-xl font-bold">Portfolio and credentials</h2>
+          {user.showcasePics?.length ? (
+            <div>
+              <h3 className="mb-2 font-semibold">Showcase</h3>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {user.showcasePics.map((photo, index) => (
+                  <img
+                    alt={`${user.fullName || 'Talent'} showcase ${index + 1}`}
+                    className="h-40 w-full rounded-lg object-cover"
+                    key={`${photo}${index}`}
+                    loading="lazy"
+                    src={externalUrl(photo) || ''}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {user.links?.length ? (
+            <div>
+              <h3 className="font-semibold">Portfolio links</h3>
+              <ul className="mt-1 list-inside list-disc space-y-1">
+                {user.links.map((link) => {
+                  const safeLink = externalUrl(link);
+                  return (
+                    <li key={link}>
+                      {safeLink ? (
+                        <a className="break-all text-indigo-700 underline" href={safeLink} rel="noopener noreferrer" target="_blank">
+                          {link}
+                        </a>
+                      ) : <span className="break-all">{link}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+          {user.showcaseVids?.length ? (
+            <div>
+              <h3 className="font-semibold">Video work</h3>
+              <ul className="mt-1 list-inside list-disc space-y-1">
+                {user.showcaseVids.map((video) => {
+                  const safeVideo = externalUrl(video);
+                  return (
+                    <li key={video}>
+                      {safeVideo ? (
+                        <a className="break-all text-indigo-700 underline" href={safeVideo} rel="noopener noreferrer" target="_blank">
+                          {video}
+                        </a>
+                      ) : <span className="break-all">{video}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
+          {user.certifications?.length ? (
+            <div>
+              <h3 className="font-semibold">Certifications</h3>
+              <ul className="mt-1 list-inside list-disc space-y-1 text-gray-700">
+                {user.certifications.map((certification) => <li key={certification}>{certification}</li>)}
+              </ul>
+            </div>
+          ) : null}
+          {!user.showcasePics?.length && !user.links?.length && !user.showcaseVids?.length && !user.certifications?.length && (
+            <p className="text-sm text-gray-500">
+              {user._id === currentUser?.id ? 'Add work samples and credentials from Edit Profile.' : 'No work samples or credentials added yet.'}
+            </p>
+          )}
+        </section>
         <div className="flex justify-between border-b-2 py-3 px-5">
           <div className="">
             <h2 className="font-bold">Endorsements</h2>

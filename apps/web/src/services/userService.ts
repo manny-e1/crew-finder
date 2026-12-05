@@ -38,6 +38,8 @@ export type UserUpdateType = {
   phoneNumber?: string;
   otherTalents?: Talent[];
   links?: string[];
+  showcaseVids?: string[];
+  certifications?: string[];
 };
 
 export const getUserDetail = async (id: string): Promise<IUser> => {

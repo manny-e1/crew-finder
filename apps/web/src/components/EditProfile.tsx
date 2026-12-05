@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 import { useMutation } from '@tanstack/react-query';
-import { FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useState } from 'react';
 import { RegionDropdown } from 'react-country-region-selector';
 import { useAtom } from 'jotai';
 import { editButtonVisibilityAtom } from '../atoms/changeElementVIsibilityAtoms';
@@ -16,6 +16,11 @@ function EditProfile({
   const [fullName, setFullName] = useState(user.fullName || '');
   const [bio, setBio] = useState(user.bio || '');
   const [region, setRegion] = useState(user.address?.region || '');
+  const [links, setLinks] = useState(user.links?.join('\n') || '');
+  const [showcaseVids, setShowcaseVids] = useState(user.showcaseVids?.join('\n') || '');
+  const [certifications, setCertifications] = useState(user.certifications?.join('\n') || '');
+  const [showcasePhotos, setShowcasePhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState('');
   const [_, setEditButtonVisibility] = useAtom(editButtonVisibilityAtom);
   const { mutate, isLoading, error } = useMutation<
     IUser & { token?: string },
@@ -27,12 +32,48 @@ function EditProfile({
       setEditButtonVisibility({ display: 'hidden' });
     },
   });
+  const { mutate: savePhotos, isLoading: isSavingPhotos, error: photoUploadError } = useMutation<
+    IUser & { token?: string },
+    AxiosError<{ message?: string }>,
+    FormData
+  >(updateUser, { onSuccess: onSave });
+
+  const handlePhotosChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files || []);
+    if (
+      selected.length > 10 ||
+      selected.some(
+        (file) => !['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024
+      )
+    ) {
+      setShowcasePhotos([]);
+      setPhotoError('Choose up to 10 JPG or PNG images, each up to 5 MB.');
+      event.target.value = '';
+      return;
+    }
+    setShowcasePhotos(selected);
+    setPhotoError('');
+  };
+
+  const submitPhotos = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!showcasePhotos.length) return;
+    const formData = new FormData();
+    showcasePhotos.forEach((file) => formData.append('showcasePics', file));
+    savePhotos(formData);
+  };
+
+  const linesToList = (value: string) =>
+    value.split('\n').map((line) => line.trim()).filter(Boolean);
 
   const submitHandler = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     mutate({
       fullName: fullName.trim(),
       bio: bio.trim(),
+      links: linesToList(links),
+      showcaseVids: linesToList(showcaseVids),
+      certifications: linesToList(certifications),
       address: {
         country: user.address?.country || 'ET',
         region: region.trim(),
@@ -41,7 +82,7 @@ function EditProfile({
   };
 
   return (
-    <div className="absolute inset-x-6 bg-white md:inset-x-10 lg:inset-x-1/3">
+    <div className="absolute inset-x-6 max-h-[90vh] overflow-y-auto bg-white md:inset-x-10 lg:inset-x-1/3">
       <div className="flex justify-between border-b p-5">
         <h2>Edit profile</h2>
         <button
@@ -90,6 +131,48 @@ function EditProfile({
             onChange={(value) => setRegion(value)}
           />
         </div>
+        <div>
+          <label className="block font-medium text-gray-700" htmlFor="profileLinks">
+            Portfolio links
+          </label>
+          <textarea
+            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+            id="profileLinks"
+            maxLength={2000}
+            placeholder="One https:// link per line"
+            rows={3}
+            value={links}
+            onChange={(event) => setLinks(event.target.value)}
+          />
+        </div>
+        <div>
+          <label className="block font-medium text-gray-700" htmlFor="showcaseVids">
+            Video links
+          </label>
+          <textarea
+            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+            id="showcaseVids"
+            maxLength={2000}
+            placeholder="One https:// link per line"
+            rows={3}
+            value={showcaseVids}
+            onChange={(event) => setShowcaseVids(event.target.value)}
+          />
+        </div>
+        <div>
+          <label className="block font-medium text-gray-700" htmlFor="certifications">
+            Certifications
+          </label>
+          <textarea
+            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+            id="certifications"
+            maxLength={2000}
+            placeholder="One certification per line"
+            rows={3}
+            value={certifications}
+            onChange={(event) => setCertifications(event.target.value)}
+          />
+        </div>
         {error && (
           <p className="text-sm text-red-600">
             {error.response?.data?.message || error.message}
@@ -102,6 +185,39 @@ function EditProfile({
             type="submit"
           >
             {isLoading ? 'Saving...' : 'Save profile'}
+          </button>
+        </div>
+      </form>
+      <form className="space-y-3 border-t p-5" onSubmit={submitPhotos}>
+        <div>
+          <label className="block font-medium text-gray-700" htmlFor="showcasePhotos">
+            Showcase photos
+          </label>
+          <p className="text-sm text-gray-500">Selecting photos replaces the current showcase gallery.</p>
+          <input
+            accept="image/jpeg,image/png"
+            className="mt-2 block w-full text-sm"
+            id="showcasePhotos"
+            multiple
+            onChange={handlePhotosChange}
+            type="file"
+          />
+          {showcasePhotos.length > 0 && (
+            <p className="mt-1 text-sm text-gray-600">{showcasePhotos.length} photos selected</p>
+          )}
+          {(photoError || photoUploadError) && (
+            <p className="mt-2 text-sm text-red-600">
+              {photoError || photoUploadError?.response?.data?.message || photoUploadError?.message}
+            </p>
+          )}
+        </div>
+        <div className="flex justify-end">
+          <button
+            className="rounded-full border border-indigo-500 px-5 py-2 text-indigo-700 disabled:opacity-50"
+            disabled={!showcasePhotos.length || isSavingPhotos}
+            type="submit"
+          >
+            {isSavingPhotos ? 'Uploading…' : 'Replace showcase photos'}
           </button>
         </div>
       </form>
