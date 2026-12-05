@@ -19,6 +19,14 @@ export interface IAuditionPost {
   createdAt: Date;
 }
 
+export interface IAuditionPostPage {
+  items: IAuditionPost[];
+  total: number;
+  page: number;
+  limit: number;
+  pageCount: number;
+}
+
 export interface ICreateAuditionPostParams {
   title?: string;
   text?: string;
@@ -32,12 +40,14 @@ export interface ICreateAuditionPostParams {
 
 export const getAuditionPosts = async (
   query?: string
-): Promise<IAuditionPost[]> => {
+): Promise<IAuditionPostPage> => {
   let res: AxiosResponse;
-  if (query && query.startsWith('?search')) {
-    res = await axios.get(`/auditionPosts/search${query}`);
+  const queryString = query?.startsWith('?') ? query.slice(1) : query ?? '';
+  const params = new URLSearchParams(queryString);
+  if (params.has('search')) {
+    res = await axios.get(`/auditionPosts/search?${params.toString()}`);
   } else {
-    res = await axios.get(`/auditionPosts${query}`);
+    res = await axios.get(`/auditionPosts${query ?? ''}`);
   }
   return res.data;
 };

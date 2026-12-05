@@ -1,7 +1,7 @@
 import {
-  QueryClient,
   useMutation,
   UseMutationResult,
+  useQueryClient,
 } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
 import { FormEvent, useState } from 'react';
@@ -38,6 +38,7 @@ function OthersPage() {
   const [titleAndDescription] = useAtom(titleAndDescriptionAtom);
   const [talents] = useAtom(talentsAtom);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const removeLanguage = (language: AddAndRemoveTagType) => {
     setAddedLanguages([
       ...addedLanguages.filter((tobeRemoved) => tobeRemoved !== language),
@@ -64,11 +65,6 @@ function OthersPage() {
     setGender([...selected]);
   };
 
-  // const dispatch = useDispatch();
-  // const { titleAndDescription, talents } = useSelector(
-  //   (state) => state.postData
-  // );
-
   const filteredLangs = languages.filter((lang) =>
     lang.toLowerCase().includes(searchedLang.toLowerCase())
   );
@@ -82,8 +78,7 @@ function OthersPage() {
       createAuditionPost,
       {
         onSuccess: () => {
-          const client = new QueryClient();
-          client.invalidateQueries(['auditionPosts']);
+          queryClient.invalidateQueries({ queryKey: ['auditionPosts'] });
           navigate('/?tab=recent');
         },
       }
