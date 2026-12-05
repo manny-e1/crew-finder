@@ -203,11 +203,22 @@ function AuditionPost({
       {currentUser?.id !== auditionPost?.author?._id && (
         <div className="rounded-r-xl  border bg-white py-5 px-5">
           <div className="flex w-full justify-around border-b py-3 lg:inline-block lg:space-y-5 lg:pt-5  lg:pb-8">
-            <Link to={`/auditions/${auditionPost._id}/apply`}>
-              <button className="  w-64 rounded-full bg-black py-2 text-center text-lg text-white lg:w-full">
+            {auditionPost.isAcceptingApplication ? (
+              <Link
+                className="block w-64 rounded-full bg-black py-2 text-center text-lg text-white lg:w-full"
+                to={`/auditions/${auditionPost._id}/apply`}
+              >
                 Submit an application
+              </Link>
+            ) : (
+              <button
+                className="w-64 rounded-full bg-gray-200 py-2 text-center text-lg text-gray-500 lg:w-full"
+                disabled
+                type="button"
+              >
+                Applications closed
               </button>
-            </Link>
+            )}
             <button
               className="flex h-11 w-11 items-center justify-center rounded-full border border-black sm:w-64 md:w-80 md:space-x-2 lg:w-full lg:py-3"
               onClick={favoriteHandler}
