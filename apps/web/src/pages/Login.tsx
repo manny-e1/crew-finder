@@ -1,14 +1,11 @@
-import React, { FormEvent, ReactElement, useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { MouseEvent, ReactElement, useState } from 'react';
 import Header from '../components/Header';
-import Loader from '../components/Loader';
-import { login } from '../store/user/api.user';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { SetStateAction, useAtom } from 'jotai';
 import { useMutation } from '@tanstack/react-query';
 import { ISignInParams, signInUser } from '../services/authService';
 import { CurrentUser, currentUserAtom } from '../atoms/localStorageAtoms';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 function Login(): ReactElement {
   const [email, setEmail] = useState('');
@@ -18,6 +15,7 @@ function Login(): ReactElement {
     SetStateAction<CurrentUser | null>,
     void
   >(currentUserAtom);
+  const location = useLocation();
   const navigate = useNavigate();
 
   const {
@@ -36,7 +34,7 @@ function Login(): ReactElement {
     },
   });
 
-  const submitHandler = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const submitHandler = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     mutate({ email, password });
   };
@@ -46,6 +44,9 @@ function Login(): ReactElement {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="rounded-lg bg-white py-8 px-6 shadow sm:px-10">
           <div className="mb-0 space-y-6">
+            {location.state?.message && (
+              <p className="text-green-700">{location.state.message}</p>
+            )}
             <div>
               <label
                 htmlFor="email"
