@@ -15,6 +15,12 @@ export interface IApplication {
   applicantId: IUser;
   applicationLetter: string;
   applicationStatus: Status;
+  statusHistory?: {
+    status: Status;
+    changedAt: string;
+    changedBy?: Pick<IUser, '_id' | 'fullName' | 'role'>;
+  }[];
+  createdAt?: string;
 }
 export interface ICreateApplicationParams {
   auditionPostId: string;
@@ -30,8 +36,6 @@ export const getApplicationsForAuditionPosts = async (
 export const getApplicationById = async (
   applicationId: string
 ): Promise<IApplication> => {
-  console.log('applicationid:', applicationId);
-
   const res = await axios.get(`/applications/${applicationId}`);
   return res.data;
 };
@@ -57,6 +61,6 @@ export const updateApplication = async (data: {
 };
 
 export const deleteApplication = async (id: string): Promise<any> => {
-  const res = await axios.put(`/applications/${id}`);
+  const res = await axios.delete(`/applications/${id}`);
   return res.data;
 };

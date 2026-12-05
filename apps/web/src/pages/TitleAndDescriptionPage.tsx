@@ -1,27 +1,17 @@
 import { useAtom } from 'jotai';
 import { FormEvent, useState } from 'react';
-import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { titleAndDescriptionAtom } from '../atoms/localStorageAtoms';
 import PostSteps from '../components/PostSteps';
-import { saveTitleAndDescription } from '../store/post_data_local/actions.post_data';
 
 function TitleAndDescriptionPage() {
   const navigate = useNavigate();
-  // const dispatch = useDispatch();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [_, setTitleAndDescription] = useAtom(titleAndDescriptionAtom);
   const submitHandler = (e: FormEvent<HTMLElement>) => {
     e.preventDefault();
     setTitleAndDescription({ title, text: description });
-    // dispatch(
-    //   saveTitleAndDescription({
-    //     title,
-    //     text: description,
-    //   })
-    // );
-
     navigate('/post/talents');
   };
 

@@ -1,8 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { MouseEvent, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { FormEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { apply } from '../store/application/api.application';
 import { createApplication } from '../services/applicationService';
 import { AxiosError } from 'axios';
 
@@ -11,7 +9,6 @@ function Apply() {
 
   const { id } = useParams();
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const { isLoading, error, mutate } = useMutation<
@@ -31,7 +28,7 @@ function Apply() {
       navigate(`/auditions/${id}`);
     },
   });
-  const submitHandler = (e: MouseEvent<HTMLButtonElement>) => {
+  const submitHandler = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     mutate({
@@ -41,7 +38,7 @@ function Apply() {
   };
   return (
     <div className="fixed top-[50%] left-[50%] transform -translate-x-[50%] -translate-y-[50%] ">
-      <form>
+      <form onSubmit={submitHandler}>
         <div className="space-y-3 mx-4">
           <label
             htmlFor="applicationLetter"
@@ -99,7 +96,6 @@ function Apply() {
                                     text-md
                                     focus:ring-indigo-500"
             disabled={isLoading}
-            onClick={(e) => submitHandler(e)}
           >
             {isLoading ? 'Loading...' : 'Apply'}
           </button>

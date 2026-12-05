@@ -20,8 +20,6 @@ const auditionPostDetailQuery = (id: string) => ({
 export const loader =
   (queryClient: QueryClient) =>
   async ({ params }: LoaderFunctionArgs) => {
-    console.log('params', params);
-
     const query = auditionPostDetailQuery(params.id!);
 
     return (

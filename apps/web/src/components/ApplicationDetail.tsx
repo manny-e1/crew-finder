@@ -1,5 +1,9 @@
 import { CheckBadgeIcon, XMarkIcon } from '@heroicons/react/24/solid';
-import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useAtom } from 'jotai';
 import { MouseEvent } from 'react';
@@ -22,13 +26,12 @@ function ApplicationDetail({
 }) {
   // const [status, setStatus] = useState(application?.applicationStatus);
   const [_, setApplicationVisibility] = useAtom(applicationVisibilityAtom);
-  const queryClient = new QueryClient();
+  const queryClient = useQueryClient();
   const {
     isLoading,
     error,
     isSuccess,
     data: application,
-    refetch,
   } = useQuery<IApplication, AxiosError<{ message: string }, any>>(
     ['application', applicationId],
     () => getApplicationById(applicationId)
@@ -38,21 +41,21 @@ function ApplicationDetail({
     error: updateError,
     mutate,
   } = useMutation<
-    { applicationId: string; applicationStatus: Status },
+    unknown,
     AxiosError<{ message: string }, any>,
-    any
+    { id: string; applicationStatus: Status }
   >(updateApplication, {
-    onSuccess: (_) => {
-      refetch();
-      queryClient.invalidateQueries({
-        predicate: (query) =>
-          query.queryKey[0] === 'applications' &&
-          query.queryKey[1] === auditionPostId,
-      });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['application', applicationId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['applications', auditionPostId],
+        }),
+      ]);
     },
   });
-  // const dispatch = useDispatch();
-  // const { data } = useSelector((state) => state.updateApplication);
   const clickHandler = (e: MouseEvent<SVGSVGElement>) => {
     e.preventDefault();
     setApplicationVisibility({ display: 'hidden' });
@@ -104,6 +107,22 @@ function ApplicationDetail({
                 {capitalizeFirstLetter(application?.applicationStatus!)}
               </p>
             </div>
+            {application?.statusHistory?.length ? (
+              <div className="my-4">
+                <h3 className="pb-2">Status history</h3>
+                <ol className="space-y-2 border-l border-gray-300 pl-4">
+                  {application.statusHistory.map((event, index) => (
+                    <li className="text-sm text-gray-700" key={`${event.changedAt}-${index}`}>
+                      <span className="font-medium">
+                        {capitalizeFirstLetter(event.status)}
+                      </span>
+                      <span> · {new Date(event.changedAt).toLocaleString()}</span>
+                      {event.changedBy?.fullName && <span> · {event.changedBy.fullName}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
             <h3 className="pb-1">About the Applicant: </h3>
             <div className="space-y-1 pl-3 font-light">
               <div className="flex space-x-2 ">
@@ -143,7 +162,7 @@ function ApplicationDetail({
               </div>
             </div>
             <div className="mt-3 md:mt-8">
-              {application?.applicationStatus === 'PENDING' ? (
+              {application?.applicationStatus === Status.PENDING ? (
                 <div className="flex justify-evenly">
                   <button
                     className="rounded-full bg-green-500 py-0.5 px-10"
@@ -153,29 +172,6 @@ function ApplicationDetail({
                     }}
                   >
                     Accept
-                  </button>
-                  {isUpdating && <p className="text-sm">Updating...</p>}
-
-                  <button
-                    className="rounded-full bg-red-500 py-0.5 px-10"
-                    type="submit"
-                    onClick={(e) => {
-                      submitHandler(e, Status.REJECTED);
-                    }}
-                  >
-                    Reject
-                  </button>
-                </div>
-              ) : application?.applicationStatus === 'APPROVED' ? (
-                <div className="flex justify-evenly">
-                  <button
-                    className="rounded-full bg-yellow-400 py-0.5 px-10"
-                    type="submit"
-                    onClick={(e) => {
-                      submitHandler(e, Status.PENDING);
-                    }}
-                  >
-                    Pend
                   </button>
                   {isUpdating && <p className="text-sm">Updating...</p>}
 
@@ -192,24 +188,15 @@ function ApplicationDetail({
               ) : (
                 <div className="flex justify-evenly">
                   <button
-                    className="rounded-full bg-green-500 py-0.5 px-10"
-                    type="submit"
-                    onClick={(e) => {
-                      submitHandler(e, Status.APPROVED);
-                    }}
-                  >
-                    Accept
-                  </button>
-                  {isUpdating && <p className="text-sm">Updating...</p>}
-                  <button
                     className="rounded-full bg-yellow-400 py-0.5 px-10"
                     type="submit"
                     onClick={(e) => {
                       submitHandler(e, Status.PENDING);
                     }}
                   >
-                    Pend
+                    Reopen review
                   </button>
+                  {isUpdating && <p className="text-sm">Updating...</p>}
                 </div>
               )}
               {updateError && (
