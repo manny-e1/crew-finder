@@ -16,13 +16,7 @@ export const sendEmail = (obj) => {
     html: obj.text,
   };
 
-  transporter.sendMail(mailOptions, function (err, info) {
-    if (err) {
-      console.log(err);
-    } else {
-      console.log(info);
-    }
-  });
+  return transporter.sendMail(mailOptions);
 };
 
  

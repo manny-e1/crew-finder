@@ -11,29 +11,49 @@ import {
 } from '../../utils/hashpassword.js';
 import { generateJWT } from '../../utils/generateJWT.js';
 
-async function createUser(userInfo, host) {
+function getAppUrl(path, appUrl) {
+  if (!appUrl) throw new ErrorResponse('WEB_APP_URL is not configured', 500);
+  let baseUrl;
+  try {
+    baseUrl = new URL(appUrl);
+  } catch (error) {
+    throw new ErrorResponse('WEB_APP_URL is invalid', 500);
+  }
+  if (!['http:', 'https:'].includes(baseUrl.protocol)) {
+    throw new ErrorResponse('WEB_APP_URL must use HTTP or HTTPS', 500);
+  }
+  return new URL(path, baseUrl).toString();
+}
+
+async function createUser(userInfo, appUrl) {
   const { token, hashedToken, expiration } = generateToken();
   const user = Object.assign(userInfo, {
-    token: hashedToken,
-    tokenExpiration: expiration,
+    emailConfirmationTokenHash: hashedToken,
+    emailConfirmationTokenExpiresAt: expiration,
   });
 
-  const url = `${host}/users/confirm-email/${token}`;
+  const url = getAppUrl(`/confirm-email/${token}`, appUrl);
   const htmlMessage = html(url, true);
 
-  sendEmail({
-    to: user.email,
-    subject: 'Email Confirmation Request',
-    text: htmlMessage,
-  });
-
-  return UserModel.create(user);
+  const createdUser = await UserModel.create(user);
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: 'Email Confirmation Request',
+      text: htmlMessage,
+    });
+  } catch (error) {
+    await UserModel.findByIdAndDelete(createdUser._id);
+    throw new ErrorResponse('Confirmation email could not be sent', 500);
+  }
+  return createdUser;
 }
 
 async function loginUser({ email, password }) {
   const user = await getUser({ email });
 
   if (!user) throw new ErrorResponse('Wrong credentials', 404);
+  if (!user.isActive) throw new ErrorResponse('Please confirm your email first', 403);
   const matchPassword = await validatePassword(password, user.password);
 
   if (!matchPassword) throw new ErrorResponse('Wrong credentials', 404);
@@ -49,22 +69,22 @@ async function loginUser({ email, password }) {
   };
 }
 
-async function forgotPassword(email, host) {
+async function forgotPassword(email, appUrl) {
   const user = await getUser({ email });
 
   if (!user) throw new ErrorResponse('No email could not be sent', 404);
 
   const { token, hashedToken, expiration } = generateToken();
-  user.token = hashedToken;
-  user.tokenExpiration = expiration;
+  user.passwordResetTokenHash = hashedToken;
+  user.passwordResetTokenExpiresAt = expiration;
+
+  const resetUrl = getAppUrl(`/reset-password/${token}`, appUrl);
+  const htmlMessage = html(resetUrl);
 
   await user.save();
 
-  const resetUrl = `${host}/users/passwordreset/${token}`;
-  const htmlMessage = html(resetUrl);
-
   try {
-    sendEmail({
+    await sendEmail({
       to: user.email,
       subject: 'Password Reset Request',
       text: htmlMessage,
@@ -74,10 +94,8 @@ async function forgotPassword(email, host) {
       message: 'Email Sent',
     };
   } catch (err) {
-    console.log(err);
-
-    user.token = undefined;
-    user.resetPasswordExpire = undefined;
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetTokenExpiresAt = undefined;
 
     await user.save();
 
@@ -86,12 +104,17 @@ async function forgotPassword(email, host) {
 }
 
 async function resetPassword(password, resetToken) {
+  if (
+    typeof password !== 'string' ||
+    !/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$/.test(password)
+  ) {
+    throw new ErrorResponse('Password does not meet the minimum requirements', 400);
+  }
   const resetPasswordToken = hashToken(resetToken);
 
-  console.log(resetPasswordToken);
   const user = await getUser({
-    token: resetPasswordToken,
-    tokenExpiration: {
+    passwordResetTokenHash: resetPasswordToken,
+    passwordResetTokenExpiresAt: {
       $gt: Date.now(),
     },
   });
@@ -99,25 +122,24 @@ async function resetPassword(password, resetToken) {
   if (!user) throw new ErrorResponse('Invalid Token', 400);
 
   user.password = await generatePasswordHash(password);
-  user.token = undefined;
-  user.tokenExpiration = undefined;
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetTokenExpiresAt = undefined;
 
   await user.save();
 
   return {
     success: true,
     message: 'Password Updated Success',
-    token: generateJWT(user._id),
+    token: await generateJWT(user._id),
   };
 }
 
 async function confirmEmail(confirmToken) {
   const emailConfimationToken = hashToken(confirmToken);
 
-  console.log(emailConfimationToken);
   const user = await getUser({
-    token: emailConfimationToken,
-    tokenExpiration: {
+    emailConfirmationTokenHash: emailConfimationToken,
+    emailConfirmationTokenExpiresAt: {
       $gt: Date.now(),
     },
   });
@@ -125,8 +147,8 @@ async function confirmEmail(confirmToken) {
   if (!user) throw new ErrorResponse('Invalid Token', 400);
 
   user.isActive = true;
-  user.token = undefined;
-  user.tokenExpiration = undefined;
+  user.emailConfirmationTokenHash = undefined;
+  user.emailConfirmationTokenExpiresAt = undefined;
 
   await user.save();
 

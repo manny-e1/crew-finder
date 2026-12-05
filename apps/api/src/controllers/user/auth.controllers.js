@@ -8,9 +8,9 @@ import {
 import { generatePasswordHash } from '../../utils/hashpassword.js';
 import { validationResult } from 'express-validator';
 import { ErrorResponse } from '../../utils/errorResponse.js';
+import { ROLE } from '../../constants/enums.constants.js';
 
 async function httpCreateUser(req, res) {
-  console.log(req.body);
   let errorMessages = {};
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -20,8 +20,24 @@ async function httpCreateUser(req, res) {
     throw new ErrorResponse(JSON.stringify(errorMessages), 400);
   }
 
-  req.body.password = await generatePasswordHash(req.body.password);
-  await createUser(req.body, req.headers.host);
+  if (req.body.role === ROLE.ADMIN) {
+    throw new ErrorResponse('Admin accounts cannot be created through signup', 403);
+  }
+
+  const userInfo = {
+    fullName: req.body.fullName,
+    username: req.body.username,
+    email: req.body.email,
+    password: await generatePasswordHash(req.body.password),
+    role: req.body.role,
+    talent: req.body.talent,
+    otherTalents: req.body.otherTalents,
+    birthdate: req.body.birthdate,
+    gender: req.body.gender,
+    address: req.body.address,
+    phoneNumber: req.body.phoneNumber,
+  };
+  await createUser(userInfo, process.env.WEB_APP_URL);
   return res
     .status(201)
     .json(
@@ -40,7 +56,7 @@ async function httpLoginUser(req, res) {
 
 async function httpForgotPassword(req, res) {
   const { email } = req.body;
-  return res.status(200).json(await forgotPassword(email, req.headers.host));
+  return res.status(200).json(await forgotPassword(email, process.env.WEB_APP_URL));
 }
 
 async function httpResetPassword(req, res) {
