@@ -1,14 +1,11 @@
 import { UserIcon, DocumentIcon } from '@heroicons/react/24/solid';
 import { useAtom } from 'jotai';
 import {
-  ChangeEvent,
   ComponentProps,
-  MouseEvent,
   ReactElement,
-  useEffect,
   useState,
 } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { currentUserAtom } from '../atoms/localStorageAtoms';
 import { Role } from '../enums/enums';
 
@@ -36,7 +33,6 @@ function SearchDropdownRow({
 
 function Header() {
   const [searchInput, setSearchInput] = useState('');
-  const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useAtom(currentUserAtom);
   const [searchDropDownVisibility, setSearchDropDownVisibllity] = useState<
     'hidden' | 'block'
@@ -46,22 +42,7 @@ function Header() {
     setCurrentUser(null);
   };
 
-  const userSearchHandler = (e: MouseEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigate({
-      pathname: '/users',
-      search: `search=${searchInput}`,
-    });
-  };
-  const auditionPostSeachHandler = (e: MouseEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigate({
-      pathname: '/auditionposts',
-      search: `search=${searchInput}`,
-    });
-  };
+  const searchQuery = new URLSearchParams({ search: searchInput }).toString();
 
   return (
     <nav
@@ -99,13 +80,13 @@ function Header() {
             <SearchDropdownRow
               type="Talent"
               description="lorem ipsum"
-              onClick={`/users?search=${searchInput}`}
+              onClick={`/users?${searchQuery}`}
               icon={UserIcon}
             />
             <SearchDropdownRow
               type="Audition posts"
               description="lorem ipsum"
-              onClick={`/auditionposts?search=${searchInput}`}
+              onClick={`/auditionposts?${searchQuery}`}
               icon={DocumentIcon}
             />
           </div>
@@ -121,6 +102,14 @@ function Header() {
               <p className="hidden text-red-400 md:inline-flex">Post</p>
             </Link>
           )}
+          {currentUser.role === Role.applicant && (
+            <Link to="/applications/mine">
+              <p className="hidden text-red-400 md:inline-flex">My applications</p>
+            </Link>
+          )}
+          <Link to="/messages" className="hidden text-red-400 md:inline-flex">
+            Messages
+          </Link>
           <Link
             to={`/profile/${currentUser.id}`}
             className="hidden text-red-400 md:inline-flex"
