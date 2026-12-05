@@ -10,9 +10,43 @@ import {
 } from '../../services/auditionpost.services.js';
 import { ErrorResponse } from '../../utils/errorResponse.js';
 import { validationResult } from 'express-validator';
+import { GENDER, ROLE, TALENT } from '../../constants/enums.constants.js';
+
+function parseEnumFilter(value, allowedValues, fieldName) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value.in !== 'string') {
+    throw new ErrorResponse(`Invalid ${fieldName} filter`, 400);
+  }
+  const values = value.in.split(',').map((item) => item.trim().toUpperCase());
+  if (values.length > 20 || values.some((item) => !allowedValues.includes(item))) {
+    throw new ErrorResponse(`Invalid ${fieldName} filter`, 400);
+  }
+  return values;
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getPagination(query) {
+  const page = query.page === undefined ? 1 : Number(query.page);
+  const limit = query.limit === undefined ? 20 : Number(query.limit);
+  const sort = query.sort === undefined ? 'newest' : query.sort;
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > 10000 ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 50 ||
+    !['newest', 'oldest', 'applications'].includes(sort)
+  ) {
+    throw new ErrorResponse('Invalid pagination or sort options', 400);
+  }
+  return { page, limit, sort };
+}
 
 async function httpCreateAuditionPost(req, res) {
-  console.log(req.body);
   let errorMessages = {};
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -25,21 +59,69 @@ async function httpCreateAuditionPost(req, res) {
 }
 
 async function httpGetAuditionPosts(req, res) {
-  if (req.query.talents && req.query.talents['in'])
-    req.query.talents['in'] = req.query.talents['in']
-      .split(',')
-      .map((talent) => talent.toUpperCase());
-  const queryStr = JSON.stringify({ ...req.query }).replace(
-    /\b(gt|lt|lte|gte|in)\b/g,
-    (match) => `$${match}`
-  );
-  return res.status(200).json(await getAuditionPosts(JSON.parse(queryStr)));
+  const allowedKeys = [
+    'gender',
+    'talents',
+    'applicationCount',
+    'region',
+    'page',
+    'limit',
+    'sort',
+  ];
+  if (Object.keys(req.query).some((key) => !allowedKeys.includes(key))) {
+    throw new ErrorResponse('Unsupported audition post filter', 400);
+  }
+
+  const filter = {};
+  const talents = parseEnumFilter(req.query.talents, Object.values(TALENT), 'talents');
+  const genders = parseEnumFilter(req.query.gender, Object.values(GENDER), 'gender');
+  if (talents) filter.talents = { $in: talents };
+  if (genders) filter.gender = { $in: genders };
+
+  const applicationCount = req.query.applicationCount;
+  if (applicationCount !== undefined) {
+    if (!applicationCount || typeof applicationCount !== 'object') {
+      throw new ErrorResponse('Invalid application count filter', 400);
+    }
+    const range = {};
+    for (const operator of ['gte', 'lte']) {
+      if (applicationCount[operator] === undefined) continue;
+      const value = Number(applicationCount[operator]);
+      if (!Number.isInteger(value) || value < 0 || value > 1000000) {
+        throw new ErrorResponse('Invalid application count filter', 400);
+      }
+      range[`$${operator}`] = value;
+    }
+    if (Object.keys(range).length === 0) {
+      throw new ErrorResponse('Invalid application count filter', 400);
+    }
+    filter.applicationCount = range;
+  }
+
+  if (req.query.region !== undefined) {
+    if (typeof req.query.region !== 'string' || req.query.region.length > 100) {
+      throw new ErrorResponse('Invalid region filter', 400);
+    }
+    filter.region = { $regex: escapeRegex(req.query.region), $options: 'i' };
+  }
+  return res
+    .status(200)
+    .json(await getAuditionPosts(filter, getPagination(req.query)));
 }
 
 async function httpGetMatchedAuditionPosts(req, res) {
+  const allowedKeys = ['search', 'page', 'limit', 'sort'];
+  if (Object.keys(req.query).some((key) => !allowedKeys.includes(key))) {
+    throw new ErrorResponse('Unsupported audition post search option', 400);
+  }
   const query = req.query.search ?? '';
+  if (typeof query !== 'string' || query.length > 100) {
+    throw new ErrorResponse('Search must be 100 characters or fewer', 400);
+  }
 
-  return res.status(200).json(await getMatchedAuditionPosts(query));
+  return res
+    .status(200)
+    .json(await getMatchedAuditionPosts(query, getPagination(req.query)));
 }
 
 async function httpGetPersonalizedAuditionPosts(req, res) {
@@ -47,8 +129,7 @@ async function httpGetPersonalizedAuditionPosts(req, res) {
 }
 
 async function httpGetAuditionPost(req, res) {
-  console.log(req.params.id);
-  const auditionExists = await getAuditionPost({ _id: req.params.id });
+  const auditionExists = await getAuditionPost(req.params.id);
   if (!auditionExists) {
     throw new ErrorResponse('Audition does not exist', 404);
   }
@@ -60,18 +141,41 @@ async function httpUpdateAuditionPost(req, res) {
   if (!auditionpost) {
     throw new ErrorResponse('Audition does not exist', 404);
   }
-  if (auditionpost.author._id.toString() !== req.user._id.toString())
+  if (
+    auditionpost.author._id.toString() !== req.user._id.toString() &&
+    req.user.role !== ROLE.ADMIN
+  )
     throw new ErrorResponse("You're not authorized to do this", 403);
+
+  const allowedFields = [
+    'title',
+    'text',
+    'talents',
+    'ageRange',
+    'languages',
+    'gender',
+    'region',
+    'isAcceptingApplication',
+  ];
+  const updates = Object.fromEntries(
+    Object.entries(req.body).filter(([key]) => allowedFields.includes(key))
+  );
 
   return res
     .status(200)
-    .json(await updateAuditionPost(auditionpost.id, req.body));
+    .json(await updateAuditionPost(auditionpost.id, updates));
 }
 
 async function httpDeleteAuditionPost(req, res) {
-  const auditionExists = await getAuditionPost({ _id: req.params.id });
+  const auditionExists = await getAuditionPost(req.params.id);
   if (!auditionExists) {
     throw new ErrorResponse('Audition does not exist', 404);
+  }
+  if (
+    auditionExists.author._id.toString() !== req.user._id.toString() &&
+    req.user.role !== ROLE.ADMIN
+  ) {
+    throw new ErrorResponse("You're not authorized to do this", 403);
   }
   return res.status(200).json(await deleteAuditionPost(req.params.id));
 }
