@@ -15,7 +15,7 @@ async function httpCreateUser(req, res) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     errors.array().forEach((error) => {
-      errorMessages[error.param] = error.msg;
+      errorMessages[error.type === 'field' ? error.path : 'request'] = error.msg;
     });
     throw new ErrorResponse(JSON.stringify(errorMessages), 400);
   }

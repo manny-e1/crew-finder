@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { GENDER, TALENT } from '../constants/enums.constants.js';
-const auditionPostSchema = mongoose.Schema({
+const auditionPostSchema = new mongoose.Schema({
     author: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',

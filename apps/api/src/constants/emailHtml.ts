@@ -1,4 +1,4 @@
-export const html = (url, verification=false) => {
+export const html = (url: string, verification = false): string => {
     if (!verification) {
         return `
                 <h1>You have requested a password reset</h1>

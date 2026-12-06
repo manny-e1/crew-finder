@@ -29,11 +29,7 @@ beforeAll(async () => {
   ) {
     throw new Error('MONGO_DB_TEST must not point to a shared application database');
   }
-  await mongoose.connect(testUri, {
-    useNewUrlParser: true,
-    useCreateIndex: true,
-    useUnifiedTopology: true,
-  });
+  await mongoose.connect(testUri);
 });
 
 afterAll(async () => {

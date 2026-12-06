@@ -7,7 +7,13 @@ export async function isAuthenticated(req, _, next) {
     req.headers.authorization && req.headers.authorization.split(' ')[1];
   if (token) {
     try {
-      const { id } = jwt.verify(token, process.env.SECRET_KEY);
+      const secret = process.env.SECRET_KEY;
+      if (!secret) throw new ErrorResponse('Not Authenticated', 401);
+      const payload = jwt.verify(token, secret);
+      if (typeof payload === 'string' || !('id' in payload)) {
+        throw new ErrorResponse('Not Authenticated', 401);
+      }
+      const { id } = payload;
       const currentUser = await getUser(
         {
           _id: id,

@@ -1,5 +1,6 @@
 import ApplicationModel from '../models/application.mongoose.js';
 import AuditionPostModel from '../models/auditionPost.mongoose.js';
+import mongoose from 'mongoose';
 import { ROLE, STATUS } from '../constants/enums.constants.js';
 import { ErrorResponse } from '../utils/errorResponse.js';
 
@@ -59,19 +60,22 @@ async function getApplication(filter) {
 }
 
 async function updateApplication(id, body, changedBy, currentStatus) {
-  const update = { $set: body };
-  let filter = { _id: id };
+  const update: mongoose.UpdateQuery<unknown> = { $set: body };
+  const filter = {
+    _id: id,
+    ...(body.applicationStatus && body.applicationStatus !== currentStatus
+      ? { applicationStatus: currentStatus }
+      : {}),
+  };
 
   if (body.applicationStatus && body.applicationStatus !== currentStatus) {
-    filter.applicationStatus = currentStatus;
     update.$push = {
       statusHistory: { status: body.applicationStatus, changedBy },
     };
   }
 
   const result = await ApplicationModel.updateOne(filter, update, { runValidators: true });
-  const matchedCount = result.matchedCount ?? result.n;
-  if (matchedCount === 0) {
+  if (result.matchedCount === 0) {
     throw new ErrorResponse('Application status changed before this update', 409);
   }
   return result;

@@ -84,7 +84,7 @@ function validateWebUrl(value, field, { httpsOnly = false } = {}) {
 function validateStringList(
   value,
   field,
-  { maxItems, maxLength, url = false, httpsOnly = false }
+  { maxItems, maxLength = 2000, url = false, httpsOnly = false }
 ) {
   if (!Array.isArray(value) || value.length > maxItems) {
     throw new ErrorResponse(`${field} must contain no more than ${maxItems} entries`, 400);
@@ -193,7 +193,8 @@ async function updateSelf(id, body) {
   ).select(
     '-__v -password -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
   );
-  const token = await generateJWT(user._id);
+  if (!user) throw new ErrorResponse('User does not exist', 404);
+  const token = await generateJWT(user._id.toString());
   return {
     _id: user._id,
     fullName: user.fullName,

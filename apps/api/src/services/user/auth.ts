@@ -61,7 +61,7 @@ async function loginUser({ email, password }) {
 
   if (!matchPassword) throw signInError;
 
-  const token = await generateJWT(user._id);
+  const token = await generateJWT(user._id.toString());
 
   return {
     id: user._id,
@@ -83,7 +83,7 @@ async function forgotPassword(email, appUrl) {
 
   const { token, hashedToken, expiration } = generateToken();
   user.passwordResetTokenHash = hashedToken;
-  user.passwordResetTokenExpiresAt = expiration;
+  user.passwordResetTokenExpiresAt = new Date(expiration);
 
   const resetUrl = getAppUrl(`/reset-password/${token}`, appUrl);
   const htmlMessage = html(resetUrl);
@@ -120,7 +120,7 @@ async function resetPassword(password, resetToken) {
   const user = await getUser({
     passwordResetTokenHash: resetPasswordToken,
     passwordResetTokenExpiresAt: {
-      $gt: Date.now(),
+      $gt: new Date(),
     },
   });
 
@@ -135,7 +135,7 @@ async function resetPassword(password, resetToken) {
   return {
     success: true,
     message: 'Password Updated Success',
-    token: await generateJWT(user._id),
+    token: await generateJWT(user._id.toString()),
   };
 }
 

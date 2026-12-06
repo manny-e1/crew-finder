@@ -51,7 +51,7 @@ async function httpCreateAuditionPost(req, res) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     errors.array().forEach((error) => {
-      errorMessages[error.param] = error.msg;
+      errorMessages[error.type === 'field' ? error.path : 'request'] = error.msg;
     });
     throw new ErrorResponse(JSON.stringify(errorMessages), 400);
   }
@@ -72,7 +72,7 @@ async function httpGetAuditionPosts(req, res) {
     throw new ErrorResponse('Unsupported audition post filter', 400);
   }
 
-  const filter = {};
+  const filter: Record<string, unknown> = {};
   const talents = parseEnumFilter(req.query.talents, Object.values(TALENT), 'talents');
   const genders = parseEnumFilter(req.query.gender, Object.values(GENDER), 'gender');
   if (talents) filter.talents = { $in: talents };
@@ -83,7 +83,7 @@ async function httpGetAuditionPosts(req, res) {
     if (!applicationCount || typeof applicationCount !== 'object') {
       throw new ErrorResponse('Invalid application count filter', 400);
     }
-    const range = {};
+    const range: Record<string, number> = {};
     for (const operator of ['gte', 'lte']) {
       if (applicationCount[operator] === undefined) continue;
       const value = Number(applicationCount[operator]);

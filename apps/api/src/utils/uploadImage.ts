@@ -1,4 +1,5 @@
 import multer from 'multer';
+import type { NextFunction, Request } from 'express';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
 import os from 'os';
@@ -17,13 +18,13 @@ const uploadParser = multer({
   },
   fileFilter: (req, file, callback) => {
     const extension = file.originalname.split('.').pop()?.toLowerCase();
-    const allowedTypes = {
+    const allowedTypes: Record<string, string> = {
       jpg: 'image/jpeg',
       jpeg: 'image/jpeg',
       png: 'image/png',
     };
 
-    if (!allowedTypes[extension] || allowedTypes[extension] !== file.mimetype) {
+    if (!extension || !allowedTypes[extension] || allowedTypes[extension] !== file.mimetype) {
       return callback(new ErrorResponse('Only JPG and PNG images are allowed', 400));
     }
 
@@ -31,7 +32,12 @@ const uploadParser = multer({
   },
 });
 
-async function hasValidImageSignature(file) {
+type UploadedImage = Express.Multer.File & {
+  tempPath: string;
+  cloudinaryPublicId?: string;
+};
+
+async function hasValidImageSignature(file: UploadedImage) {
   const handle = await fs.open(file.tempPath, 'r');
   const bytes = Buffer.alloc(8);
   let bytesRead;
@@ -65,7 +71,7 @@ async function hasValidImageSignature(file) {
   return false;
 }
 
-function uploadToCloudinary(file) {
+function uploadToCloudinary(file: UploadedImage) {
   return cloudinaryV2.uploader
     .upload(file.tempPath, {
       folder: 'crew finder',
@@ -81,12 +87,14 @@ function uploadToCloudinary(file) {
     });
 }
 
-async function uploadVerifiedImages(req, next) {
-  const files = Object.values(req.files || {}).flat();
+async function uploadVerifiedImages(req: Request, next: NextFunction) {
+  const files = Object.values(
+    (req.files || {}) as Record<string, UploadedImage[]>
+  ).flat();
   files.forEach((file) => {
     file.tempPath = file.path;
   });
-  const uploadedFiles = [];
+  const uploadedFiles: UploadedImage[] = [];
   let uploadError;
   try {
     for (const file of files) {
@@ -106,7 +114,11 @@ async function uploadVerifiedImages(req, next) {
     await Promise.all(
       uploadedFiles.map((file) =>
         Promise.resolve()
-          .then(() => cloudinaryV2.uploader.destroy(file.cloudinaryPublicId))
+          .then(() =>
+            file.cloudinaryPublicId
+              ? cloudinaryV2.uploader.destroy(file.cloudinaryPublicId)
+              : undefined
+          )
           .catch(() => undefined)
       )
     );
@@ -118,7 +130,8 @@ async function uploadVerifiedImages(req, next) {
 }
 
 const upload = {
-  fields: (fields) => (req, res, next) => {
+  fields: (fields: Array<{ name: string; maxCount?: number }>) =>
+    (req: Request, res, next: NextFunction) => {
     uploadParser.fields(fields)(req, res, (error) => {
       if (error) return next(error);
       return uploadVerifiedImages(req, next).catch(next);

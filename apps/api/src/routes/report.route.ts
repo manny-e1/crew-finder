@@ -8,7 +8,7 @@ import {
 } from '../controllers/report/report.controllers.js';
 import { isAdmin } from '../middlewares/elevatedRole.js';
 import { errorCatcher } from '../middlewares/error.js';
-import { isAuthenticated } from '../middlewares/isAuthenticated..js';
+import { isAuthenticated } from '../middlewares/isAuthenticated.js';
 const router = Router();
 
 router

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-const reportSchema = mongoose.Schema(
+const reportSchema = new mongoose.Schema(
   {
     reporter: {
       type: mongoose.Schema.Types.ObjectId,

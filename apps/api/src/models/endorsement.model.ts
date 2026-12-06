@@ -1,13 +1,13 @@
 import mongoose from 'mongoose';
 
-const favoriteSchema = mongoose.Schema(
+const endorsementSchema = new mongoose.Schema(
   {
-    auditionPost: {
+    endorser: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'AuditionPost',
+      ref: 'User',
       required: true,
     },
-    user: {
+    endorsee: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
@@ -18,6 +18,6 @@ const favoriteSchema = mongoose.Schema(
   }
 );
 
-const FavoriteModel = mongoose.model('Favorite', favoriteSchema);
+const EndorsementModel = mongoose.model('Endorsement', endorsementSchema);
 
-export default FavoriteModel;
+export default EndorsementModel;

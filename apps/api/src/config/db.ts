@@ -2,11 +2,9 @@ import mongoose from 'mongoose';
 
 const connectDatabase = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_DB_LOCAL, {
-      useNewUrlParser: true,
-      useCreateIndex: true,
-      useUnifiedTopology: true,
-    });
+    const databaseUrl = process.env.MONGO_DB_LOCAL;
+    if (!databaseUrl) throw new Error('MONGO_DB_LOCAL is not configured');
+    await mongoose.connect(databaseUrl);
   } catch {
     console.error('Database connection failed');
     process.exit(1);

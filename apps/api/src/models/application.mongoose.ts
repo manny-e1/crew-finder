@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { STATUS } from '../constants/enums.constants.js';
 
 
-const applicationSchema = mongoose.Schema({
+const applicationSchema = new mongoose.Schema({
     auditionPostId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'AuditionPost',

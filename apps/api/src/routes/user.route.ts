@@ -16,7 +16,7 @@ import {
 } from '../controllers/user/user.contollers.js';
 import { isAdmin } from '../middlewares/elevatedRole.js';
 import { errorCatcher } from '../middlewares/error.js';
-import { isAuthenticated } from '../middlewares/isAuthenticated..js';
+import { isAuthenticated } from '../middlewares/isAuthenticated.js';
 import upload from '../utils/uploadImage.js';
 import validateUser from '../validation/user/user.validate.js';
 const router = Router();

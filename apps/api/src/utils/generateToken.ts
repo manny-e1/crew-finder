@@ -5,7 +5,7 @@ export const generateToken =  () => {
 
     const hashedToken = hashToken(token);
   
-    const expiration = Date.now() + 10 * (60 * 1000); // Ten Minutes
+    const expiration = new Date(Date.now() + 10 * (60 * 1000));
   
     return {
         token,
