@@ -1,3 +1,5 @@
+import type { CreateAuditionPostRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   createAuditionPost,
   deleteAuditionPost,
@@ -46,7 +48,10 @@ function getPagination(query) {
   return { page, limit, sort };
 }
 
-async function httpCreateAuditionPost(req, res) {
+async function httpCreateAuditionPost(
+  req: Request<Record<string, string>, unknown, CreateAuditionPostRequest>,
+  res: Response
+) {
   let errorMessages = {};
   const errors = validationResult(req);
   if (!errors.isEmpty()) {

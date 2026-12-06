@@ -1,12 +1,8 @@
 import { atom } from 'jotai';
+import type { SignInResponse } from '@crew-finder/contracts';
 import { Talent } from '../enums/enums';
 
-export type CurrentUser = {
-  id: string;
-  token: string;
-  talent: Talent;
-  role: string;
-};
+export type CurrentUser = SignInResponse;
 
 export type TitleAndDescription = {
   title: string;

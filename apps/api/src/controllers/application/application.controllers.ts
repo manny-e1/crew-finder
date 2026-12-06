@@ -1,3 +1,5 @@
+import type { CreateApplicationRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   createApplication,
   deleteApplication,
@@ -29,7 +31,10 @@ function canChangeStatus(currentStatus, nextStatus) {
   return nextStatus === STATUS.PENDING;
 }
 
-async function httpCreateApplication(req, res) {
+async function httpCreateApplication(
+  req: Request<Record<string, string>, unknown, CreateApplicationRequest>,
+  res: Response
+) {
   let errorMessages = {};
   const errors = validationResult(req);
   if (!errors.isEmpty()) {

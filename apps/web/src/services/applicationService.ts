@@ -1,31 +1,13 @@
 import { AxiosResponse } from 'axios';
+import type {
+  ApplicationDto,
+  CreateApplicationRequest,
+} from '@crew-finder/contracts';
 import axios from '../axios';
-import { Gender, Status, Talent } from '../enums/enums';
-import { IAuditionPost } from './auditionPostService';
-import { IUser } from './userService';
+import { Status } from '../enums/enums';
 
-// interface IAuditionPostId {
-//   _id: string;
-//   author: IUser;
-// }
-
-export interface IApplication {
-  _id: string;
-  auditionPostId: IAuditionPost;
-  applicantId: IUser;
-  applicationLetter: string;
-  applicationStatus: Status;
-  statusHistory?: {
-    status: Status;
-    changedAt: string;
-    changedBy?: Pick<IUser, '_id' | 'fullName' | 'role'>;
-  }[];
-  createdAt?: string;
-}
-export interface ICreateApplicationParams {
-  auditionPostId: string;
-  applicationLetter: string;
-}
+export type IApplication = ApplicationDto;
+export type ICreateApplicationParams = CreateApplicationRequest;
 
 export const getApplicationsForAuditionPosts = async (
   auditionPostId: string

@@ -1,28 +1,7 @@
-import { Role, Talent, Verification } from '../enums/enums';
+import type { Talent, UserDto } from '@crew-finder/contracts';
 import axios from '../axios';
-export interface IUser {
-  _id: string;
-  fullName?: string;
-  email?: string;
-  role: Role;
-  verification?: Verification;
-  talent?: Talent;
-  username?: string;
-  phoneNumber?: string;
-  otherTalents?: Talent[];
-  bio?: string;
-  links?: string[];
-  avatar?: string;
-  showcasePics?: string[];
-  showcaseVids?: string[];
-  certifications?: string[];
-  birthdate?: Date;
-  gender?: string;
-  address?: {
-    country: string;
-    region: string;
-  };
-}
+
+export type IUser = UserDto;
 
 export type UserUpdateType = {
   fullName?: string;

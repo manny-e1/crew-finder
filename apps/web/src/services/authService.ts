@@ -1,30 +1,16 @@
-import { CurrentUser } from '../atoms/localStorageAtoms';
+import type {
+  SignInRequest,
+  SignInResponse,
+  SignUpRequest,
+} from '@crew-finder/contracts';
 import axios from '../axios';
-import { Gender, Role, Talent } from '../enums/enums';
 
-export interface ISignInParams {
-  email: string;
-  password: string;
-}
-export interface ISignUpParams {
-  fullName: string;
-  username: string;
-  email: string;
-  password: string;
-  birthdate: string;
-  address: {
-    country: string;
-    region: string;
-  };
-  phoneNumber: string;
-  role: Role;
-  talent: Talent;
-  gender: Gender;
-}
+export type ISignInParams = SignInRequest;
+export type ISignUpParams = SignUpRequest;
 
 export const signInUser = async (
   signInData: ISignInParams
-): Promise<CurrentUser> => {
+): Promise<SignInResponse> => {
   const res = await axios.post('/users/login', signInData);
   return res.data;
 };

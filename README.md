@@ -27,6 +27,10 @@ Use `npm run typecheck` or `npm run build` from the root to check or build both 
 
 The web app reads `VITE_API_URL`; the API reads the environment variables described in `apps/api/.env.example`. Each app can also be installed and run independently from its own directory.
 
+## Shared contracts
+
+`packages/contracts` contains the TypeScript request and response shapes used by both apps. The package is declaration-only, so it shares API contracts without adding another runtime dependency or build step.
+
 ## Local history
 
 This is a current snapshot of the two local feature branches. Their source repositories remain beside this directory with their original Git histories and remotes. This repository starts with one current-dated snapshot commit; it does not rewrite or combine the source histories.

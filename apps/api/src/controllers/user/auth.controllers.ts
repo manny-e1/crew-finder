@@ -1,3 +1,5 @@
+import type { SignInRequest, SignUpRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   createUser,
   forgotPassword,
@@ -10,7 +12,10 @@ import { validationResult } from 'express-validator';
 import { ErrorResponse } from '../../utils/errorResponse.js';
 import { ROLE } from '../../constants/enums.constants.js';
 
-async function httpCreateUser(req, res) {
+async function httpCreateUser(
+  req: Request<Record<string, string>, unknown, SignUpRequest>,
+  res: Response
+) {
   let errorMessages = {};
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -45,7 +50,10 @@ async function httpCreateUser(req, res) {
     );
 }
 
-async function httpLoginUser(req, res) {
+async function httpLoginUser(
+  req: Request<Record<string, string>, unknown, SignInRequest>,
+  res: Response
+) {
   const loggedinUser = await loginUser(req.body);
   // res.cookie('token', token, {
   //   httpOnly: true,
