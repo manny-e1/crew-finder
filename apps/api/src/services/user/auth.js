@@ -77,9 +77,13 @@ async function loginUser({ email, password }) {
 }
 
 async function forgotPassword(email, appUrl) {
+  const response = {
+    success: true,
+    message: 'If an account exists for that email, reset instructions will be sent.',
+  };
   const user = await getUser({ email });
 
-  if (!user) throw new ErrorResponse('No email could not be sent', 404);
+  if (!user) return response;
 
   const { token, hashedToken, expiration } = generateToken();
   user.passwordResetTokenHash = hashedToken;
@@ -96,17 +100,15 @@ async function forgotPassword(email, appUrl) {
       subject: 'Password Reset Request',
       text: htmlMessage,
     });
-    return {
-      success: true,
-      message: 'Email Sent',
-    };
-  } catch (err) {
+    return response;
+  } catch {
     user.passwordResetTokenHash = undefined;
     user.passwordResetTokenExpiresAt = undefined;
 
     await user.save();
 
-    throw new ErrorResponse('Email could not be sent', 500);
+    console.error('Password reset email delivery failed');
+    return response;
   }
 }
 
