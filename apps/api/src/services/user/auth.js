@@ -51,19 +51,15 @@ async function createUser(userInfo, appUrl) {
 
 async function loginUser({ email, password }) {
   const user = await getUser({ email });
+  const signInError = new ErrorResponse(
+    'Unable to sign in. Check your details or confirm your email.',
+    401
+  );
 
-  if (!user) throw new ErrorResponse('Wrong credentials', 404);
-  if (!user.isActive) {
-    throw new ErrorResponse(
-      user.deactivatedAt
-        ? 'This account has been deactivated. Contact support.'
-        : 'Please confirm your email first',
-      403
-    );
-  }
+  if (!user || !user.isActive) throw signInError;
   const matchPassword = await validatePassword(password, user.password);
 
-  if (!matchPassword) throw new ErrorResponse('Wrong credentials', 404);
+  if (!matchPassword) throw signInError;
 
   const token = await generateJWT(user._id);
 
