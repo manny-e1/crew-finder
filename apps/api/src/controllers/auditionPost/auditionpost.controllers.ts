@@ -1,4 +1,7 @@
-import type { CreateAuditionPostRequest } from '@crew-finder/contracts';
+import type {
+  CreateAuditionPostRequest,
+  UpdateAuditionPostRequest,
+} from '@crew-finder/contracts';
 import type { Request, Response } from 'express';
 import {
   createAuditionPost,
@@ -141,7 +144,10 @@ async function httpGetAuditionPost(req, res) {
   return res.status(200).json(await getAuditionPost(req.params.id));
 }
 
-async function httpUpdateAuditionPost(req, res) {
+async function httpUpdateAuditionPost(
+  req: Request<Record<string, string>, unknown, UpdateAuditionPostRequest>,
+  res: Response
+) {
   const auditionpost = await getAuditionPost(req.params.id);
   if (!auditionpost) {
     throw new ErrorResponse('Audition does not exist', 404);

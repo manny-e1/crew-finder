@@ -2,6 +2,7 @@ import { AxiosResponse } from 'axios';
 import type {
   AuditionPostDto,
   CreateAuditionPostRequest,
+  UpdateAuditionPostRequest,
 } from '@crew-finder/contracts';
 import axios from '../axios';
 
@@ -65,7 +66,7 @@ export const deleteAuditionPost = async (id: string): Promise<any> => {
 };
 
 export const updateAuditionPost = async (
-  params: ICreateAuditionPostParams,
+  params: UpdateAuditionPostRequest,
   id: string
 ): Promise<any> => {
   let res: AxiosResponse = await axios.put(`/auditionPosts/${id}`, params);

@@ -27,7 +27,9 @@ export const getAllApplications = async (): Promise<IApplication[]> => {
   return res.data;
 };
 
-export const createApplication = async (data: {}): Promise<any> => {
+export const createApplication = async (
+  data: ICreateApplicationParams
+): Promise<IApplication> => {
   const res = await axios.post('/applications', data);
   return res.data;
 };

@@ -109,6 +109,17 @@ export interface CreateAuditionPostRequest {
   endorsementCount?: number;
 }
 
+export interface UpdateAuditionPostRequest {
+  title?: string;
+  text?: string;
+  talents?: Talent[];
+  ageRange?: { min: number; max: number };
+  languages?: string[];
+  gender?: Gender[];
+  region?: string;
+  isAcceptingApplication?: boolean;
+}
+
 export interface AuditionPostDto {
   _id: string;
   author: UserDto;
