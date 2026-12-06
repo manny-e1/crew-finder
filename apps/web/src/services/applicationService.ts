@@ -2,9 +2,9 @@ import { AxiosResponse } from 'axios';
 import type {
   ApplicationDto,
   CreateApplicationRequest,
+  UpdateApplicationRequest,
 } from '@crew-finder/contracts';
 import axios from '../axios';
-import { Status } from '../enums/enums';
 
 export type IApplication = ApplicationDto;
 export type ICreateApplicationParams = CreateApplicationRequest;
@@ -32,11 +32,11 @@ export const createApplication = async (data: {}): Promise<any> => {
   return res.data;
 };
 
-export const updateApplication = async (data: {
-  id: string;
-  applicationStatus: Status;
-}): Promise<any> => {
+export const updateApplication = async (
+  data: { id: string } & UpdateApplicationRequest
+): Promise<any> => {
   const res = await axios.put(`/applications/${data.id}`, {
+    applicationLetter: data.applicationLetter,
     applicationStatus: data.applicationStatus,
   });
   return res.data;

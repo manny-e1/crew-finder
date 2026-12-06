@@ -52,6 +52,21 @@ export interface SignInResponse {
   token: string;
 }
 
+export interface UpdateUserRequest {
+  fullName?: string;
+  avatar?: string;
+  bio?: string;
+  gender?: Gender;
+  address?: { country?: string; region?: string };
+  talent?: Talent;
+  phoneNumber?: string;
+  otherTalents?: Talent[];
+  links?: string[];
+  showcasePics?: string[];
+  showcaseVids?: string[];
+  certifications?: string[];
+}
+
 export interface UserDto {
   _id: string;
   fullName?: string;
@@ -76,6 +91,11 @@ export interface UserDto {
 export interface CreateApplicationRequest {
   auditionPostId: string;
   applicationLetter: string;
+}
+
+export interface UpdateApplicationRequest {
+  applicationLetter?: string;
+  applicationStatus?: ApplicationStatus;
 }
 
 export interface CreateAuditionPostRequest {

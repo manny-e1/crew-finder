@@ -1,4 +1,7 @@
-import type { CreateApplicationRequest } from '@crew-finder/contracts';
+import type {
+  CreateApplicationRequest,
+  UpdateApplicationRequest,
+} from '@crew-finder/contracts';
 import type { Request, Response } from 'express';
 import {
   createApplication,
@@ -95,7 +98,10 @@ async function httpGetApplication(req, res) {
   return res.status(200).json(application);
 }
 
-async function httpUpdateApplication(req, res) {
+async function httpUpdateApplication(
+  req: Request<Record<string, string>, unknown, UpdateApplicationRequest>,
+  res: Response
+) {
   const application = await getApplication({ _id: req.params.id });
   if (!application) {
     throw new ErrorResponse('Application does not exist', 404);

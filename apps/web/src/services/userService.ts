@@ -1,25 +1,11 @@
-import type { Talent, UserDto } from '@crew-finder/contracts';
+import type {
+  UpdateUserRequest,
+  UserDto,
+} from '@crew-finder/contracts';
 import axios from '../axios';
 
 export type IUser = UserDto;
-
-export type UserUpdateType = {
-  fullName?: string;
-  avatar?: string;
-  bio?: string;
-  gender?: string;
-  address?: {
-    country?: string;
-    region?: string;
-  };
-  talent?: Talent;
-
-  phoneNumber?: string;
-  otherTalents?: Talent[];
-  links?: string[];
-  showcaseVids?: string[];
-  certifications?: string[];
-};
+export type UserUpdateType = UpdateUserRequest;
 
 export const getUserDetail = async (id: string): Promise<IUser> => {
   const res = await axios.get(`/users/${id}`);

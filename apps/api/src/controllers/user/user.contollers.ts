@@ -1,3 +1,5 @@
+import type { UpdateUserRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   deleteUser,
   deleteUsers,
@@ -60,9 +62,12 @@ async function httpDeleteUser(req, res) {
   res.status(200).json(await deleteUser(req.params.id));
 }
 
-async function httpUpdateSelf(req, res) {
+async function httpUpdateSelf(
+  req: Request<Record<string, string>, unknown, UpdateUserRequest>,
+  res: Response
+) {
   const body = { ...req.body };
-  const files = req.files || {};
+  const files = (req.files || {}) as Record<string, Express.Multer.File[]>;
   const avatar = files.avatar?.[0];
   const showcasePics = files.showcasePics || [];
 
