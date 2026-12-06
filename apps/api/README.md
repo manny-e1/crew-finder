@@ -9,7 +9,7 @@ Use Node.js and npm, then install the locked dependencies:
 npm ci
 ```
 
-Copy `.env.example` to `.env` and set the database, signing, email, and Cloudinary values. `WEB_APP_URL` should point to the frontend origin so confirmation and password-reset emails open the right screens. The server listens on port `5000` by default; set `PORT` to override it.
+Copy `.env.example` to `.env` and set the database, signing, email, and Cloudinary values. Set `WEB_APP_URL` to the frontend origin; it controls email links and the browser origin allowed by CORS. The API uses bearer tokens and does not enable cookie credentials. The server listens on port `5000` by default; set `PORT` to override it.
 
 Start the API with:
 

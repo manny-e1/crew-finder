@@ -17,8 +17,22 @@ import { errorHandler, notFound } from './middlewares/error.js';
 dotenv.config();
 
 const app = express();
+const webAppOrigin = new URL(
+  process.env.WEB_APP_URL || 'http://localhost:5173'
+).origin;
 
-app.use(cors({ credentials: true }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      try {
+        return callback(null, new URL(origin).origin === webAppOrigin);
+      } catch {
+        return callback(null, false);
+      }
+    },
+  })
+);
 app.use(express.json());
 
 app.use('/users', userRoutes);
