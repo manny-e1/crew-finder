@@ -2,6 +2,8 @@ require('dotenv').config();
 
 const mongoose = require('mongoose');
 
+process.env.SECRET_KEY = 'crew-finder-test-secret';
+
 function refersToSameDatabase(left, right) {
   if (!left || !right) return false;
   const leftUrl = new URL(left);

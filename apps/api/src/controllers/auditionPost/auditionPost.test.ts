@@ -1,3 +1,4 @@
+import { testTokenFor } from '../../../test/auth.js';
 import request from "supertest";
 import app from "../app";
 
@@ -7,7 +8,7 @@ describe('Audition Post API', () => {
         test('it should respond with 200 after fetching the audition posts', async () => {
             const response = await request(app)
                 .get('/auditionposts')
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .expect('Content-Type', /json/)
                 .expect(200);
         });
@@ -18,7 +19,7 @@ describe('Audition Post API', () => {
             const _id = '611bfd157abd7837d81b5a28';
             const response = await request(app)
                 .get(`/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .expect('Content-Type', /json/)
                 .expect(200);
         });
@@ -27,7 +28,7 @@ describe('Audition Post API', () => {
             const _id = '611bfd157abd7837d81b5b28';
             const response = await request(app)
                 .get(`/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .expect('Content-Type', /json/)
                 .expect(404);
         });
@@ -49,7 +50,7 @@ describe('Audition Post API', () => {
         test('it should respond 201 when the audition post is created', async () =>{
             const response = await request(app)
                 .post('/auditionposts')
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .send(completeAuditionPost)
                 .expect('Content-Type', /json/)
                 .expect(201);
@@ -58,7 +59,7 @@ describe('Audition Post API', () => {
         test('it should respond 400 when the audition post misses a required attribute', async () =>{
             const response = await request(app)
                 .post('/auditionposts')
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')                
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .send(incompleteAuditionPost)
                 .expect('Content-Type', /json/)
                 .expect(400);
@@ -77,7 +78,7 @@ describe('Audition Post API', () => {
             const _id = '611c1d988c08472490c5228a';
             const response = await request(app)
                 .put(`/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .send(toUpdateAuditionPost)
                 .expect('Content-Type', /json/)
                 .expect(200);
@@ -87,7 +88,7 @@ describe('Audition Post API', () => {
             const _id = '611c2012ddddd63e6879b1fb';
             const response = await request(app)
                 .put(`/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .send(toUpdateAuditionPost)
                 .expect('Content-Type', /json/)
                 .expect(403);
@@ -97,7 +98,7 @@ describe('Audition Post API', () => {
             const _id = '611c2012ddddd63e6879b1eb';
             const response = await request(app)
                 .put(`/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .send(toUpdateAuditionPost)
                 .expect('Content-Type', /json/)
                 .expect(404);
@@ -107,29 +108,29 @@ describe('Audition Post API', () => {
 
     describe('Test DELETE /auditionposts/id', () => {
         test('it should respond 200 after deleting a post with the specified id', async () =>{
-            const _id = '611c1d988c08472490c5228a';        
+            const _id = '611c1d988c08472490c5228a';
             const response = await request(app)
                 .delete(`/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .expect('Content-Type', /json/)
                 .expect(200);
         });
-    
+
         test('it should respond 404 if the specified id does not exist or is invalid', async () =>{
             const _id = '611c06c7c6de932ca8969219';
             const response = await request(app)
                 .delete( `/auditionposts/${_id}`)
-                .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+                .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
                 .expect('Content-Type',/json/)
                 .expect(404);
         });
       });
-    
+
     //   describe('Test DELETE /auditionposts', () => {
-    //     test('it should respond 200 after deleting all posts', async () =>{        
+    //     test('it should respond 200 after deleting all posts', async () =>{
     //         const response = await request(app)
     //             .delete('/auditionposts')
-    //             .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxMWMwY2YwMDY3ZGU1MmZiMDMzOThmNCIsImlhdCI6MTYyOTIyODI4Nn0.N6cxvsjse9eJrelrby-sa_aN-xIrRUupJZYLd95xpWI')
+    //             .set('Authorization', `Bearer ${testTokenFor('611c0cf0067de52fb03398f4')}`)
     //             .expect('Content-Type', /json/)
     //             .expect(200);
     //     });
