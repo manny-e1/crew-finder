@@ -1,0 +1,21 @@
+name: Build applications
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefix apps/api
+      - run: corepack enable
+      - run: cd apps/web && corepack yarn install --frozen-lockfile
+      - run: npm run build

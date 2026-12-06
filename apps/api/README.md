@@ -3,6 +3,8 @@ A Node/Express REST API for the Crew Finder web application.
 
 ## Local setup
 
+From the monorepo root, `npm run dev` starts both apps, `npm run typecheck` checks both, and `npm run build` builds both. The API can still be run independently with the steps below.
+
 Use Node.js `26.14.0` from the monorepo root `.nvmrc` and npm, then install the locked dependencies:
 
 ```sh
