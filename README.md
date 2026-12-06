@@ -1,6 +1,8 @@
 # Crew Finder monorepo
 
-This repository keeps the web client and API in one checkout while preserving their independent runtimes and package manifests.
+This repository keeps the web client and API in one checkout with a shared Node.js runtime pin and separate package manifests.
+
+Use Node.js `26.14.0` from the root `.nvmrc`. Both applications use TypeScript and keep their own dependency manager and lockfile.
 
 ## Applications
 
@@ -13,4 +15,4 @@ The web app reads `VITE_API_URL`; the API reads the environment variables descri
 
 This is a current snapshot of the two local feature branches. Their source repositories remain beside this directory with their original Git histories and remotes. This repository starts with one current-dated snapshot commit; it does not rewrite or combine the source histories.
 
-The package manifests and lockfiles are copied unchanged. The frontend still uses Yarn and the API still uses npm.
+The frontend uses Yarn and the API uses npm. Install, typecheck, and build them from their respective directories as described in each application README.
