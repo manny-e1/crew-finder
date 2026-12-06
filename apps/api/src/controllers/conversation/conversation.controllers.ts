@@ -1,9 +1,14 @@
+import type { CreateConversationRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   createConversation,
   getConversations,
 } from '../../services/conversation.services.js';
 
-async function httpCreateConversation(req, res) {
+async function httpCreateConversation(
+  req: Request<Record<string, string>, unknown, CreateConversationRequest>,
+  res: Response
+) {
   res.status(201).json(
     await createConversation({ receiverId: req.body.receiverId }, req.user._id)
   );

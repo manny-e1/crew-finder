@@ -1,3 +1,5 @@
+import type { CreateFavoriteRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   addToFavorites,
   getFavorite,
@@ -6,7 +8,10 @@ import {
   checkFavorite,
 } from '../../services/favorite.services.js';
 
-async function httpAddToFavorite(req, res) {
+async function httpAddToFavorite(
+  req: Request<Record<string, string>, unknown, CreateFavoriteRequest>,
+  res: Response
+) {
   await addToFavorites(req.body.auditionPostId, req.user._id);
   res.status(201).json({ message: 'Success' });
 }

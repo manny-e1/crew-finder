@@ -1,11 +1,7 @@
+import type { EndorsementDto, EndorseUserRequest } from '@crew-finder/contracts';
 import axios from '../axios';
-import { IUser } from './userService';
 
-export interface IEndorsement {
-  _id: string;
-  endorser: IUser | string;
-  endorsee: IUser | string;
-}
+export type IEndorsement = EndorsementDto;
 
 export const getGivenEndorsements = async (): Promise<IEndorsement[]> => {
   const res = await axios.get('/endorsements/given');
@@ -19,9 +15,7 @@ export const getReceivedEndorsements = async (
   return res.data;
 };
 
-export const endorseUser = async (data: {
-  endorseeId: string;
-}): Promise<any> => {
+export const endorseUser = async (data: EndorseUserRequest): Promise<any> => {
   const res = await axios.post('/endorsements', data);
   return res.data;
 };

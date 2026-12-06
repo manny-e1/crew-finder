@@ -1,3 +1,5 @@
+import type { EndorseUserRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   deleteEndorsement,
   deleteEndorsements,
@@ -10,7 +12,10 @@ import {
 import { ErrorResponse } from '../../utils/errorResponse.js';
 import { ROLE } from '../../constants/enums.constants.js';
 
-async function httpEndorseUser(req, res) {
+async function httpEndorseUser(
+  req: Request<Record<string, string>, unknown, EndorseUserRequest>,
+  res: Response
+) {
   await endorseUser(req.user._id, req.body.endorseeId);
   res.status(201).json({ message: 'success' });
 }
