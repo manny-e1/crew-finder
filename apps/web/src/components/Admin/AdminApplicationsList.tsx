@@ -4,9 +4,11 @@ import { capitalizeFirstLetter } from '../../util/firstLetterCapitalizer';
 
 function AdminApplicationsList() {
   const queryClient = useQueryClient();
-  const { data: applications = [], isLoading, error } = useQuery(['adminApplications'], getAllApplications);
-  const deleteMutation = useMutation(deleteApplication, {
-    onSuccess: async () => {
+  const { data: applications = [], isPending, error } = useQuery({
+    queryKey: ['adminApplications'],
+    queryFn: getAllApplications
+  });
+  const deleteMutation = useMutation({ mutationFn: deleteApplication, onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['adminApplications'] }),
         queryClient.invalidateQueries({ queryKey: ['applications'] }),
@@ -14,10 +16,9 @@ function AdminApplicationsList() {
         queryClient.invalidateQueries({ queryKey: ['searchAudition'] }),
         queryClient.invalidateQueries({ queryKey: ['auditionPosts'] }),
       ]);
-    },
-  });
+    } });
 
-  if (isLoading) return <p className="p-4">Loading applications…</p>;
+  if (isPending) return <p className="p-4">Loading applications…</p>;
   if (error) return <p className="p-4 text-red-600">Could not load applications.</p>;
 
   return (
@@ -54,7 +55,7 @@ function AdminApplicationsList() {
               <td className="border-r px-3 py-1 text-size-sm">
                 <button
                   className="text-red-500 py-1 text-size-sm px-5"
-                  disabled={deleteMutation.isLoading}
+                  disabled={deleteMutation.isPending}
                   onClick={() => deleteMutation.mutate(application._id)}
                 >
                   delete

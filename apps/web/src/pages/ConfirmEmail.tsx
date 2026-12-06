@@ -4,7 +4,7 @@ import { confirmEmail } from '../services/authService';
 
 function ConfirmEmail() {
   const { token } = useParams();
-  const requestedToken = useRef<string>();
+  const requestedToken = useRef<string | undefined>(undefined);
   const [message, setMessage] = useState('Confirming your email...');
   const [failed, setFailed] = useState(false);
 

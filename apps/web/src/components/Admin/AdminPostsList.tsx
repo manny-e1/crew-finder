@@ -3,13 +3,14 @@ import { deleteAuditionPost, getAuditionPosts } from '../../services/auditionPos
 
 function AdminPostsList() {
   const queryClient = useQueryClient();
-  const { data, isLoading, error } = useQuery(['adminPosts'], () => getAuditionPosts());
-  const deleteMutation = useMutation(deleteAuditionPost, {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminPosts'] }),
+  const { data, isPending, error } = useQuery({
+    queryKey: ['adminPosts'],
+    queryFn: () => getAuditionPosts()
   });
+  const deleteMutation = useMutation({ mutationFn: deleteAuditionPost, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminPosts'] }) });
   const auditionPosts = data?.items ?? [];
 
-  if (isLoading) return <p className="p-4">Loading audition posts…</p>;
+  if (isPending) return <p className="p-4">Loading audition posts…</p>;
   if (error) return <p className="p-4 text-red-600">Could not load audition posts.</p>;
 
   return (
@@ -42,7 +43,7 @@ function AdminPostsList() {
               <td className="border-r px-3 py-1 text-size-sm">
                 <button
                   className="text-red-500 py-1 text-size-sm px-5"
-                  disabled={deleteMutation.isLoading}
+                  disabled={deleteMutation.isPending}
                   onClick={() => deleteMutation.mutate(auditionPost._id)}
                 >
                   delete

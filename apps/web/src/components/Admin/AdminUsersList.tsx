@@ -4,12 +4,13 @@ import { capitalizeFirstLetter } from '../../util/firstLetterCapitalizer';
 
 function AdminUsersList() {
   const queryClient = useQueryClient();
-  const { data: allUsers = [], isLoading, error } = useQuery(['adminUsers'], getAllUsers);
-  const deleteMutation = useMutation(deleteUser, {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminUsers'] }),
+  const { data: allUsers = [], isPending, error } = useQuery({
+    queryKey: ['adminUsers'],
+    queryFn: getAllUsers
   });
+  const deleteMutation = useMutation({ mutationFn: deleteUser, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminUsers'] }) });
 
-  if (isLoading) return <p className="p-4">Loading users…</p>;
+  if (isPending) return <p className="p-4">Loading users…</p>;
   if (error) return <p className="p-4 text-red-600">Could not load users.</p>;
 
   return (
@@ -43,12 +44,12 @@ function AdminUsersList() {
                 {capitalizeFirstLetter(user?.role)}
               </td>
               <td className="border-r px-3 py-1">
-                {capitalizeFirstLetter(user?.talent)}
+                {capitalizeFirstLetter(user?.talent || '')}
               </td>
               <td className="border-r px-3 py-1">
                 <button
                   className="text-red-500 py-1 px-5"
-                  disabled={deleteMutation.isLoading}
+                  disabled={deleteMutation.isPending}
                   onClick={() => deleteMutation.mutate(user._id)}
                 >
                   delete

@@ -6,6 +6,7 @@ import AdminPostsList from './AdminPostsList';
 import { SideBar } from './AdminSideBar';
 import AdminUsersList from './AdminUsersList';
 import AdminReportsList from './AdminReportsList';
+import { AdminTab } from './AdminSideBar';
 
 function AdminPage() {
   const search = useLocation().search;
@@ -19,18 +20,18 @@ function AdminPage() {
     <div>
       <button onClick={logout}>Logout</button>
       <SideBar initialTab={tab.get('tab')}>
-        <div label="Users">
+        <AdminTab label="Users">
           <AdminUsersList />
-        </div>
-        <div label="Posts">
+        </AdminTab>
+        <AdminTab label="Posts">
           <AdminPostsList />
-        </div>
-        <div label="Applications">
+        </AdminTab>
+        <AdminTab label="Applications">
           <AdminApplicationsList />
-        </div>
-        <div label="Reports">
+        </AdminTab>
+        <AdminTab label="Reports">
           <AdminReportsList />
-        </div>
+        </AdminTab>
       </SideBar>
     </div>
   );

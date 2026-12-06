@@ -70,18 +70,15 @@ function OthersPage() {
   );
 
   const {
-    isLoading,
+    isPending,
     error,
     mutate,
   }: UseMutationResult<IAuditionPost, Error, ICreateAuditionPostParams> =
     useMutation<IAuditionPost, Error, ICreateAuditionPostParams>(
-      createAuditionPost,
-      {
-        onSuccess: () => {
+      { mutationFn: (data) => createAuditionPost(data as Required<ICreateAuditionPostParams>), onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ['auditionPosts'] });
           navigate('/?tab=recent');
-        },
-      }
+        } }
     );
 
   const submitHandler = (e: FormEvent<HTMLElement>) => {
@@ -237,7 +234,7 @@ function OthersPage() {
               <RegionDropdown
                 disableWhenEmpty={false}
                 countryValueType="short"
-                classes='block appearance-none w-full bg-gray-200 border border-gray-200 text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500"'
+                className='block appearance-none w-full bg-gray-200 border border-gray-200 text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500"'
                 country="ET"
                 value={region}
                 onChange={(val) => setRegion(val)}
@@ -260,10 +257,10 @@ function OthersPage() {
                 gender.length <= 0 ||
                 region === '' ||
                 addedLanguages.length <= 0 ||
-                isLoading
+                isPending
               }
             >
-              {isLoading ? <BeatLoader size={10} color="white" /> : 'Submit'}
+              {isPending ? <BeatLoader size={10} color="white" /> : 'Submit'}
             </button>
           </div>
         </form>

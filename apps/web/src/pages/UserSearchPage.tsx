@@ -16,13 +16,13 @@ function UserSearchPage() {
   const [sex, setSex] = useState('');
 
   const {
-    isLoading,
+    isPending,
     data: users,
     error,
-  } = useQuery<IUser[], AxiosError<{ message: string }>>(
-    ['searchUsers', search],
-    () => getUsers(search)
-  );
+  } = useQuery({
+    queryKey: ['searchUsers', search],
+    queryFn: () => getUsers(search)
+  });
 
   const filteredUsers = useMemo(
     () =>
@@ -43,12 +43,12 @@ function UserSearchPage() {
     [users, min, max, region, sex]
   );
 
-  if (isLoading)
+  if (isPending)
     return <p className="flex justify-center py-8">Loading talent...</p>;
   if (error)
     return (
       <p className="flex justify-center py-8 text-red-600">
-        {error.response?.data.message || error.message}
+        {(error as import('axios').AxiosError<any>).response?.data.message || error.message}
       </p>
     );
 

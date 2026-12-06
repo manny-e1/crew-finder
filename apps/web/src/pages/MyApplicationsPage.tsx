@@ -16,20 +16,18 @@ function MyApplicationsPage() {
   const queryClient = useQueryClient();
   const {
     data: applications,
-    isLoading,
+    isPending,
     error,
-  } = useQuery<IApplication[], AxiosError<{ message: string }>>(
-    ['myApplications', currentUser?.id],
-    getAllApplications
-  );
+  } = useQuery({
+    queryKey: ['myApplications', currentUser?.id],
+    queryFn: getAllApplications
+  });
   const {
     mutate: withdraw,
-    isLoading: isWithdrawing,
+    isPending: isWithdrawing,
     error: withdrawError,
   } = useMutation(
-    deleteApplication,
-    {
-      onSuccess: async (_, applicationId) => {
+    { mutationFn: deleteApplication, onSuccess: async (_, applicationId) => {
         const application = queryClient
           .getQueryData<IApplication[]>(['myApplications', currentUser?.id])
           ?.find((item) => item._id === applicationId);
@@ -49,24 +47,22 @@ function MyApplicationsPage() {
           );
         }
         await Promise.all(refreshes);
-      },
-      onError: () =>
+      }, onError: () =>
         queryClient.invalidateQueries({
           queryKey: ['myApplications', currentUser?.id],
-        }),
-    }
+        }) }
   );
   const myApplications = applications?.filter(
     (application) => application.applicantId?._id === currentUser?.id
   );
 
-  if (isLoading) {
+  if (isPending) {
     return <p className="mx-auto mt-10 max-w-4xl text-center">Loading your applications...</p>;
   }
   if (error) {
     return (
       <p className="mx-auto mt-10 max-w-4xl text-center text-red-600">
-        {error.response?.data.message || error.message}
+        {(error as import('axios').AxiosError<any>).response?.data.message || error.message}
       </p>
     );
   }

@@ -1,14 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { slugify } from '../../util/slugify';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-const SideBar = ({ children, initialTab }) => {
+export function AdminTab({ children }: { label: string; children: ReactNode }) {
+  return <>{children}</>;
+}
+
+type AdminTabElement = ReactElement<{ label: string; children: ReactNode }>;
+
+const SideBar = ({ children, initialTab }: { children: AdminTabElement[]; initialTab: string | null }) => {
   const [activeTab, setActiveTab] = useState(children[0].props.label);
   //   const router = useRouter();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleClick = (e, newActiveTab) => {
+  const handleClick = (e: MouseEvent<HTMLLIElement>, newActiveTab: string) => {
     e.preventDefault();
     setActiveTab(slugify(newActiveTab));
   };
@@ -53,7 +59,7 @@ const SideBar = ({ children, initialTab }) => {
                 {one.props.children}
               </div>
             );
-          return <div></div>;
+        return null;
         })}
       </div>
     </div>

@@ -1,4 +1,7 @@
-function Conversations({ conversation, currentUser }) {
+import type { IConversation } from '../services/messagingService';
+import type { IUser } from '../services/userService';
+
+function Conversations({ conversation, currentUser }: { conversation: IConversation; currentUser: Pick<IUser, '_id'> }) {
   const otherUser =
     conversation.senderId?._id === currentUser?._id
       ? conversation.receiverId

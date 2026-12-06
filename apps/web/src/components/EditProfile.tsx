@@ -22,21 +22,19 @@ function EditProfile({
   const [showcasePhotos, setShowcasePhotos] = useState<File[]>([]);
   const [photoError, setPhotoError] = useState('');
   const [_, setEditButtonVisibility] = useAtom(editButtonVisibilityAtom);
-  const { mutate, isLoading, error } = useMutation<
+  const { mutate, isPending, error } = useMutation<
     IUser & { token?: string },
     AxiosError<{ message?: string }>,
-    { fullName: string; bio: string; address: { country: string; region: string } }
-  >(updateUser, {
-    onSuccess: (updatedUser) => {
+    { fullName: string; bio: string; links: string[]; showcaseVids: string[]; certifications: string[]; address: { country: string; region: string } }
+  >({ mutationFn: updateUser, onSuccess: (updatedUser) => {
       onSave(updatedUser);
       setEditButtonVisibility({ display: 'hidden' });
-    },
-  });
-  const { mutate: savePhotos, isLoading: isSavingPhotos, error: photoUploadError } = useMutation<
+    } });
+  const { mutate: savePhotos, isPending: isSavingPhotos, error: photoUploadError } = useMutation<
     IUser & { token?: string },
     AxiosError<{ message?: string }>,
     FormData
-  >(updateUser, { onSuccess: onSave });
+  >({ mutationFn: updateUser, onSuccess: onSave });
 
   const handlePhotosChange = (event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files || []);
@@ -176,16 +174,16 @@ function EditProfile({
         </div>
         {error && (
           <p className="text-sm text-red-600">
-            {error.response?.data?.message || error.message}
+            {(error as import('axios').AxiosError<any>).response?.data?.message || error.message}
           </p>
         )}
         <div className="flex justify-end border-t pt-3">
           <button
             className="rounded-full bg-indigo-500 py-2 px-5 text-white disabled:opacity-50"
-            disabled={isLoading}
+            disabled={isPending}
             type="submit"
           >
-            {isLoading ? 'Saving...' : 'Save profile'}
+            {isPending ? 'Saving...' : 'Save profile'}
           </button>
         </div>
       </form>

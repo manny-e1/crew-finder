@@ -15,10 +15,13 @@ function ApplicationList({ auditionPostId }: { auditionPostId: string }) {
   const {
     error,
     data: applications,
-    isLoading,
-  } = useQuery<IApplication[], Error>(['applications', auditionPostId], () =>
-    getApplicationsForAuditionPosts(auditionPostId)
-  );
+    isPending,
+  } = useQuery({
+    queryKey: ['applications', auditionPostId],
+
+    queryFn: () =>
+      getApplicationsForAuditionPosts(auditionPostId)
+  });
 
   const [search, setSearch] = useState('');
   const searchApplication = applications?.filter(
@@ -30,7 +33,7 @@ function ApplicationList({ auditionPostId }: { auditionPostId: string }) {
         ?.toLowerCase()
         .includes(search.toLowerCase())
   );
-  if (isLoading)
+  if (isPending)
     return (
       <div className="flex h-full w-full items-center justify-center">
         Loading...

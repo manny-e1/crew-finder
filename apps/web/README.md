@@ -4,7 +4,7 @@ Crew Finder helps creative professionals discover audition opportunities, build 
 
 ## Run locally
 
-Install dependencies with Yarn from this directory:
+Use Node.js `26.14.0` from the monorepo root `.nvmrc`, then install dependencies with Yarn from this directory:
 
 ```sh
 yarn install
@@ -22,7 +22,7 @@ Start the development server:
 yarn start
 ```
 
-Vite prints the local address when the server is ready. The API and its required database and email settings are documented in the [backend repository](https://github.com/manny-e1/crew_finder_backend).
+Vite prints the local address when the server is ready. The API and its required database and email settings are documented in the [backend repository](https://github.com/manny-e1/crew_finder_backend). Run `yarn typecheck` to check TypeScript without creating build output.
 
 ## Production build
 
@@ -45,5 +45,5 @@ Vite writes the production site to `dist/`. Serve that directory from a static h
 ## Notes
 
 - The Vite development server uses the script named `start` in `package.json`.
-- The repository currently defines a production build script but no test script.
+- The repository defines typecheck and production build scripts, but no test script.
 - Keep deployment credentials and local `.env` values out of source control.

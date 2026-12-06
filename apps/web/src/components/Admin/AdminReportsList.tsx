@@ -4,13 +4,14 @@ import { getReports, reviewReport } from '../../services/reportService';
 
 function AdminReportsList() {
   const queryClient = useQueryClient();
-  const [notes, setNotes] = useState({});
-  const { data: reports = [], isLoading, error } = useQuery(['adminReports'], getReports);
-  const reviewMutation = useMutation(reviewReport, {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminReports'] }),
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const { data: reports = [], isPending, error } = useQuery({
+    queryKey: ['adminReports'],
+    queryFn: getReports
   });
+  const reviewMutation = useMutation({ mutationFn: reviewReport, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminReports'] }) });
 
-  if (isLoading) return <p className="p-4">Loading reports…</p>;
+  if (isPending) return <p className="p-4">Loading reports…</p>;
   if (error) return <p className="p-4 text-red-600">Could not load reports.</p>;
 
   return (
@@ -48,7 +49,7 @@ function AdminReportsList() {
               <div className="flex flex-wrap gap-2">
                 <button
                   className="rounded border px-3 py-2 text-sm disabled:opacity-50"
-                  disabled={(notes[report._id] || '').trim().length < 5 || reviewMutation.isLoading}
+                  disabled={(notes[report._id] || '').trim().length < 5 || reviewMutation.isPending}
                   onClick={() => reviewMutation.mutate({
                     reportId: report._id,
                     decision: 'dismissed',
@@ -61,7 +62,7 @@ function AdminReportsList() {
                 </button>
                 <button
                   className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-50"
-                  disabled={(notes[report._id] || '').trim().length < 5 || reviewMutation.isLoading}
+                  disabled={(notes[report._id] || '').trim().length < 5 || reviewMutation.isPending}
                   onClick={() => {
                     if (window.confirm('Deactivate this account and record the moderation action?')) {
                       reviewMutation.mutate({

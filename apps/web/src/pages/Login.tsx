@@ -1,7 +1,7 @@
 import { MouseEvent, ReactElement, useState } from 'react';
 import Header from '../components/Header';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { SetStateAction, useAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import { useMutation } from '@tanstack/react-query';
 import { ISignInParams, signInUser } from '../services/authService';
 import { CurrentUser, currentUserAtom } from '../atoms/localStorageAtoms';
@@ -10,29 +10,23 @@ import { useLocation, useNavigate } from 'react-router-dom';
 function Login(): ReactElement {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [_, setCurrentUser] = useAtom<
-    CurrentUser | null,
-    SetStateAction<CurrentUser | null>,
-    void
-  >(currentUserAtom);
+  const [_, setCurrentUser] = useAtom(currentUserAtom);
   const location = useLocation();
   const navigate = useNavigate();
 
   const {
-    isLoading,
+    isPending,
     error,
     mutate,
   }: UseMutationResult<CurrentUser, Error, ISignInParams> = useMutation<
     CurrentUser,
     Error,
     ISignInParams
-  >(signInUser, {
-    onSuccess: (data) => {
+  >({ mutationFn: signInUser, onSuccess: (data) => {
       localStorage.setItem('currentUser', JSON.stringify(data));
       setCurrentUser(data);
       navigate('/');
-    },
-  });
+    } });
 
   const submitHandler = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -99,9 +93,9 @@ function Login(): ReactElement {
               focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 
               disabled:opacity-50"
                 onClick={submitHandler}
-                disabled={isLoading}
+                disabled={isPending}
               >
-                {isLoading ? 'Loading...' : 'Sign in'}
+                {isPending ? 'Loading...' : 'Sign in'}
               </button>
             </div>
             {error && <p className="text-red-400">{JSON.stringify(error)}</p>}

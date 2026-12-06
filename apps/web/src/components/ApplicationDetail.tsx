@@ -28,24 +28,23 @@ function ApplicationDetail({
   const [_, setApplicationVisibility] = useAtom(applicationVisibilityAtom);
   const queryClient = useQueryClient();
   const {
-    isLoading,
+    isPending,
     error,
     isSuccess,
     data: application,
-  } = useQuery<IApplication, AxiosError<{ message: string }, any>>(
-    ['application', applicationId],
-    () => getApplicationById(applicationId)
-  );
+  } = useQuery({
+    queryKey: ['application', applicationId],
+    queryFn: () => getApplicationById(applicationId)
+  });
   const {
-    isLoading: isUpdating,
+    isPending: isUpdating,
     error: updateError,
     mutate,
   } = useMutation<
     unknown,
     AxiosError<{ message: string }, any>,
     { id: string; applicationStatus: Status }
-  >(updateApplication, {
-    onSuccess: async () => {
+  >({ mutationFn: updateApplication, onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ['application', applicationId],
@@ -54,8 +53,7 @@ function ApplicationDetail({
           queryKey: ['applications', auditionPostId],
         }),
       ]);
-    },
-  });
+    } });
   const clickHandler = (e: MouseEvent<SVGSVGElement>) => {
     e.preventDefault();
     setApplicationVisibility({ display: 'hidden' });
@@ -75,7 +73,7 @@ function ApplicationDetail({
             onClick={clickHandler}
           />
         </div>
-        {isLoading && (
+        {isPending && (
           <div className="flex h-full w-full items-center justify-center">
             <MoonLoader />{' '}
           </div>
@@ -83,7 +81,7 @@ function ApplicationDetail({
         {error && (
           <div className="flex h-full w-full items-center justify-center">
             <div className="text-red-500-text-sm">
-              {error.response?.data!['message']}
+              {(error as import('axios').AxiosError<any>).response?.data!['message']}
             </div>
           </div>
         )}
