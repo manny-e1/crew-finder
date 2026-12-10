@@ -1,4 +1,4 @@
-name: Build applications
+name: CI
 
 on:
   push:
@@ -18,4 +18,22 @@ jobs:
       - run: npm ci --prefix apps/api
       - run: corepack enable
       - run: cd apps/web && corepack yarn install --frozen-lockfile
+      - run: npm run typecheck
       - run: npm run build
+
+  api-tests:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    env:
+      MONGO_DB_TEST: mongodb://127.0.0.1:27017/crew_finder_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefix apps/api
+      - run: npm test --prefix apps/api -- --runInBand
