@@ -8,6 +8,7 @@
     "api:dev": "npm run dev --prefix apps/api",
     "web:dev": "npm run start --prefix apps/web",
     "typecheck": "npm run typecheck --prefix apps/api && npm run typecheck --prefix apps/web",
-    "build": "npm run build --prefix apps/api && npm run build --prefix apps/web"
+    "build": "npm run build --prefix apps/api && npm run build --prefix apps/web",
+    "test": "npm test --prefix apps/api -- --runInBand"
   }
 }

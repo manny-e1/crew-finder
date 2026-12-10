@@ -31,8 +31,16 @@ The web app reads `VITE_API_URL`; the API reads the environment variables descri
 
 `packages/contracts` contains the TypeScript request and response shapes used by both apps. The package is declaration-only, so it shares API contracts without adding another runtime dependency or build step.
 
-## Local history
+## Tests
 
-This is a current snapshot of the two local feature branches. Their source repositories remain beside this directory with their original Git histories and remotes. This repository starts with one current-dated snapshot commit; it does not rewrite or combine the source histories.
+The API tests need a MongoDB database whose name ends in `_test`. Set `MONGO_DB_TEST` in `apps/api/.env`, then run:
 
-The frontend uses Yarn and the API uses npm. The root scripts and CI workflow provide one place to coordinate the two applications.
+```sh
+npm test
+```
+
+CI runs the same suite against a throwaway Mongo service.
+
+## History
+
+Both original repos were moved in with `git mv`, so `git log --follow` still shows their history from 2021 on.
