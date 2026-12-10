@@ -324,12 +324,14 @@ function Profile() {
         </div>
         <div className="">
           <h2 className="px-5 pt-3 text-xl  font-bold">Personal Information</h2>
-          <div className="flex justify-between px-5 pb-2">
-            <div className="flex items-center space-x-4">
-              <h3>Email:</h3>
-              <p className="font-light">{user?.email}</p>
+          {user?.email && (
+            <div className="flex justify-between px-5 pb-2">
+              <div className="flex items-center space-x-4">
+                <h3>Email:</h3>
+                <p className="font-light">{user.email}</p>
+              </div>
             </div>
-          </div>
+          )}
           <div className="px-5 pb-2 ">
             <div className="flex justify-between">
               <h3>Location</h3>
