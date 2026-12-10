@@ -11,8 +11,8 @@ export const LEGACY_STATUS_MAP: Record<string, string> = {
 
 export async function migrateApplicationStatus() {
   const collection = ApplicationModel.collection;
-  let applications = 0;
-  let historyEntries = 0;
+  let statusUpdates = 0;
+  let historyUpdates = 0;
   for (const [legacy, current] of Object.entries(LEGACY_STATUS_MAP)) {
     const statusResult = await collection.updateMany(
       { applicationStatus: legacy },
@@ -23,10 +23,10 @@ export async function migrateApplicationStatus() {
       { $set: { 'statusHistory.$[entry].status': current } },
       { arrayFilters: [{ 'entry.status': legacy }] }
     );
-    applications += statusResult.modifiedCount;
-    historyEntries += historyResult.modifiedCount;
+    statusUpdates += statusResult.modifiedCount;
+    historyUpdates += historyResult.modifiedCount;
   }
-  return { applications, historyEntries };
+  return { statusUpdates, historyUpdates };
 }
 
 async function main() {
@@ -37,7 +37,7 @@ async function main() {
   try {
     const result = await migrateApplicationStatus();
     console.log(
-      `Updated status on ${result.applications} applications and history on ${result.historyEntries} applications`
+      `Status updates: ${result.statusUpdates}, history updates: ${result.historyUpdates}`
     );
   } finally {
     await mongoose.disconnect();
