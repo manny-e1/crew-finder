@@ -102,6 +102,11 @@ function Header() {
               <p className="hidden text-red-400 md:inline-flex">Post</p>
             </Link>
           )}
+          {currentUser.role === Role.proDirector && (
+            <Link to="/projects">
+              <p className="hidden text-red-400 md:inline-flex">Projects</p>
+            </Link>
+          )}
           {currentUser.role === Role.applicant && (
             <Link to="/applications/mine">
               <p className="hidden text-red-400 md:inline-flex">My applications</p>
