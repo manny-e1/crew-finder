@@ -2,6 +2,7 @@ import axios from '../axios';
 import { IUser } from './userService';
 
 export interface IEndorsement {
+  _id: string;
   endorser: IUser | string;
   endorsee: IUser | string;
 }
