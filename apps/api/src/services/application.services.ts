@@ -55,7 +55,9 @@ async function getApplications(user) {
 }
 
 async function getAuditionPostApplications(auditionPostId, status?: string) {
-  return ApplicationModel.find({ auditionPostId, ...(status ? { applicationStatus: status } : {}) })
+  const filter: Record<string, unknown> = { auditionPostId };
+  if (status) filter.applicationStatus = status;
+  return ApplicationModel.find(filter)
     .populate({
       path: 'auditionPostId',
       select: 'id',
