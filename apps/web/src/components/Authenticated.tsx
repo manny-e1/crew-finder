@@ -8,9 +8,14 @@ import Header from './Header';
 function Authenticated({ Component }: { Component: FC }) {
   const [currentUser] = useAtom(currentUserAtom);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
-    if (!currentUser) navigate('/login');
+    if (!currentUser)
+      navigate('/login', {
+        replace: true,
+        state: { from: `${location.pathname}${location.search}${location.hash}` },
+      });
     else if (currentUser && currentUser.role === Role.admin) navigate('/admin');
   }, [currentUser]);
 
