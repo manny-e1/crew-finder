@@ -4,12 +4,28 @@ import mongoose from 'mongoose';
 import { ROLE, STATUS } from '../constants/enums.constants.js';
 import { ErrorResponse } from '../utils/errorResponse.js';
 
+const ACTIVE_STAGES: string[] = [STATUS.APPLIED, STATUS.SHORTLISTED, STATUS.CALLBACK, STATUS.OFFERED];
+
+function canTransition(from: string, to: string) {
+  if (from === to) return true;
+  if (ACTIVE_STAGES.includes(from)) {
+    return ACTIVE_STAGES.includes(to) || to === STATUS.REJECTED || (from === STATUS.OFFERED && to === STATUS.BOOKED);
+  }
+  if (from === STATUS.BOOKED) return to === STATUS.OFFERED;
+  if (from === STATUS.REJECTED) return ACTIVE_STAGES.includes(to);
+  return false;
+}
+
+function isApplicationStatus(value: unknown): value is string {
+  return typeof value === 'string' && (Object.values(STATUS) as string[]).includes(value);
+}
+
 async function createApplication(body, applicantId) {
   const newApplication = await ApplicationModel.create({
     ...body,
     applicantId,
-    applicationStatus: STATUS.PENDING,
-    statusHistory: [{ status: STATUS.PENDING, changedBy: applicantId }],
+    applicationStatus: STATUS.APPLIED,
+    statusHistory: [{ status: STATUS.APPLIED, changedBy: applicantId }],
   });
   await AuditionPostModel.updateOne(
     { _id: body.auditionPostId },
@@ -38,8 +54,8 @@ async function getApplications(user) {
     .populate('statusHistory.changedBy', 'id fullName role');
 }
 
-async function getAuditionPostApplications(auditionPostId) {
-  return ApplicationModel.find({ auditionPostId: auditionPostId })
+async function getAuditionPostApplications(auditionPostId, status?: string) {
+  return ApplicationModel.find({ auditionPostId, ...(status ? { applicationStatus: status } : {}) })
     .populate({
       path: 'auditionPostId',
       select: 'id',
@@ -48,18 +64,18 @@ async function getAuditionPostApplications(auditionPostId) {
         select: 'id fullName email talent username ',
       },
     })
-    .populate('applicantId', 'id fullName email role talent username')
+    .populate('applicantId', 'id fullName email role talent username avatar verification')
     .populate('statusHistory.changedBy', 'id fullName role');
 }
 
 async function getApplication(filter) {
   return ApplicationModel.findOne(filter).populate(
     'applicantId',
-    'id fullName email talent role verification'
+    'id fullName email talent role avatar verification'
   ).populate('statusHistory.changedBy', 'id fullName role');
 }
 
-async function updateApplication(id, body, changedBy, currentStatus) {
+async function updateApplication(id, body, changedBy, currentStatus, note?: string) {
   const update: mongoose.UpdateQuery<unknown> = { $set: body };
   const filter = {
     _id: id,
@@ -70,7 +86,7 @@ async function updateApplication(id, body, changedBy, currentStatus) {
 
   if (body.applicationStatus && body.applicationStatus !== currentStatus) {
     update.$push = {
-      statusHistory: { status: body.applicationStatus, changedBy },
+      statusHistory: { status: body.applicationStatus, changedBy, ...(note ? { note } : {}) },
     };
   }
 
@@ -97,6 +113,9 @@ async function deleteApplications() {
 }
 
 export {
+  ACTIVE_STAGES,
+  canTransition,
+  isApplicationStatus,
   createApplication,
   getApplications,
   getAuditionPostApplications,
