@@ -1,10 +1,11 @@
 import type { ApplicationStatus } from '@crew-finder/contracts';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useAtom } from 'jotai';
 import { useMemo, useState } from 'react';
 import { applicationVisibilityAtom } from '../../atoms/changeElementVIsibilityAtoms';
 import { IApplication, moveApplication } from '../../services/applicationService';
+import { getSelfTapeIds } from '../../services/mediaService';
 import { canTransition, COLUMN_ORDER, groupByStatus, STATUS_LABELS } from './pipeline';
 import PipelineColumn from './PipelineColumn';
 
@@ -22,6 +23,11 @@ function PipelineBoard({
   const [dragging, setDragging] = useState<IApplication | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const queryKey = ['applications', auditionPostId];
+  const { data: tapeIds } = useQuery({
+    queryKey: ['selfTapeIds', auditionPostId],
+    queryFn: () => getSelfTapeIds(auditionPostId),
+  });
+  const tapeSet = useMemo(() => new Set(tapeIds ?? []), [tapeIds]);
   const columns = useMemo(() => groupByStatus(applications), [applications]);
 
   const setError = (id: string, message?: string) =>
@@ -89,6 +95,7 @@ function PipelineBoard({
           applications={columns[status]}
           canDrop={!dragging || canTransition(dragging.applicationStatus, status)}
           errors={errors}
+          tapeIds={tapeSet}
           key={status}
           movingId={isPending ? variables?.id : undefined}
           onDragEnd={() => setDragging(null)}

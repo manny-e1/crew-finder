@@ -8,6 +8,7 @@ import { allowedTargets, STATUS_LABELS } from './pipeline';
 function PipelineCard({
   application,
   error,
+  hasSelfTape,
   isMoving,
   onOpen,
   onMove,
@@ -16,6 +17,7 @@ function PipelineCard({
 }: {
   application: IApplication;
   error?: string;
+  hasSelfTape: boolean;
   isMoving: boolean;
   onOpen: (application: IApplication) => void;
   onMove: (application: IApplication, status: ApplicationStatus) => void;
@@ -55,6 +57,18 @@ function PipelineCard({
           <span className="flex items-center space-x-1">
             <span className="truncate font-medium text-gray-900">{applicant?.fullName}</span>
             <VerifiedBadge verification={applicant?.verification} />
+            {hasSelfTape && (
+              <svg
+                aria-label="Has self-tape"
+                className="h-4 w-4 shrink-0 text-indigo-600"
+                fill="currentColor"
+                role="img"
+                viewBox="0 0 20 20"
+              >
+                <title>Has self-tape</title>
+                <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h8A1.5 1.5 0 0 1 13 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 2 14.5v-9Zm12 2.9 3.2-2a.5.5 0 0 1 .8.4v7.4a.5.5 0 0 1-.8.4L14 11.6V8.4Z" />
+              </svg>
+            )}
           </span>
           {applicant?.talent && (
             <span className="block text-xs text-gray-500">{capitalizeFirstLetter(applicant.talent)}</span>

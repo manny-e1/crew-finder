@@ -1,4 +1,4 @@
-import type { MediaAssetDto, UserMediaDto } from '@crew-finder/contracts';
+import type { MediaAssetDto, SelfTapeIdsDto, UserMediaDto } from '@crew-finder/contracts';
 import axios from '../axios';
 
 export const VIDEO_TYPES = ['mp4', 'webm', 'mov'];
@@ -62,6 +62,13 @@ export const getSelfTape = async (
     if (error?.response?.status === 404) return null;
     throw error;
   }
+};
+
+export const getSelfTapeIds = async (auditionPostId: string): Promise<string[]> => {
+  const res = await axios.get<SelfTapeIdsDto>(
+    `/media/auditions/${auditionPostId}/self-tapes`
+  );
+  return res.data.applicationIds;
 };
 
 export const uploadSelfTape = (
