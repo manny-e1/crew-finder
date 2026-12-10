@@ -29,7 +29,13 @@ export type Talent =
   | 'COMPOSER';
 export type Gender = 'MALE' | 'FEMALE';
 export type Verification = 'FAMOUS' | 'ENDORSED' | 'VERIFIED';
-export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ApplicationStatus =
+  | 'APPLIED'
+  | 'SHORTLISTED'
+  | 'CALLBACK'
+  | 'OFFERED'
+  | 'BOOKED'
+  | 'REJECTED';
 export type ReportDecision = 'pending' | 'dismissed' | 'actioned';
 export type ReportAction = 'none' | 'deactivate';
 
@@ -197,6 +203,7 @@ export interface ApplicationStatusEventDto {
   status: ApplicationStatus;
   changedAt: string;
   changedBy?: Pick<UserDto, '_id' | 'fullName' | 'role'>;
+  note?: string;
 }
 
 export interface ApplicationDto {

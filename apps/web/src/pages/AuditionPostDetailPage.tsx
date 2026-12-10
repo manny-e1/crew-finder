@@ -1,6 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
-import { LoaderFunctionArgs, useLoaderData, useParams } from 'react-router-dom';
+import { Link, LoaderFunctionArgs, useLoaderData, useParams } from 'react-router-dom';
 import { applicationVisibilityAtom } from '../atoms/changeElementVIsibilityAtoms';
 import { currentUserAtom } from '../atoms/localStorageAtoms';
 import ApplicationDetail from '../components/ApplicationDetail';
@@ -78,7 +78,17 @@ function AuditionPostDetailPage() {
         />
       </div>
       {currentUser?.id === auditionPost.author._id && (
-        <ApplicationList auditionPostId={auditionPost._id} />
+        <>
+          <div className="mt-4 flex justify-end">
+            <Link
+              className="rounded-full bg-black px-5 py-2 text-sm text-white"
+              to={`/auditions/${auditionPost._id}/pipeline`}
+            >
+              Open pipeline board
+            </Link>
+          </div>
+          <ApplicationList auditionPostId={auditionPost._id} />
+        </>
       )}
     </div>
   );

@@ -1,9 +1,12 @@
 import type {
   CreateApplicationRequest,
+  MoveApplicationRequest,
   UpdateApplicationRequest,
 } from '@crew-finder/contracts';
 import type { Request, Response } from 'express';
 import {
+  canTransition,
+  isApplicationStatus,
   createApplication,
   deleteApplication,
   deleteApplications,
@@ -26,12 +29,10 @@ async function canManageApplication(application, user) {
   return auditionPost?.author?._id.toString() === user._id.toString();
 }
 
-function canChangeStatus(currentStatus, nextStatus) {
-  if (currentStatus === nextStatus) return true;
-  if (currentStatus === STATUS.PENDING) {
-    return [STATUS.APPROVED, STATUS.REJECTED].includes(nextStatus);
-  }
-  return nextStatus === STATUS.PENDING;
+async function isPostOwnerOrAdmin(application, user) {
+  if (user.role === ROLE.ADMIN) return true;
+  const auditionPost = await getAuditionPost(application.auditionPostId);
+  return auditionPost?.author?._id.toString() === user._id.toString();
 }
 
 async function httpCreateApplication(
@@ -82,9 +83,13 @@ async function httpGetAuditionPostApplications(req, res) {
   ) {
     throw new ErrorResponse("You're not authorized to view these applications", 403);
   }
+  const { status } = req.query;
+  if (status !== undefined && !isApplicationStatus(status)) {
+    throw new ErrorResponse('Unknown application status', 400);
+  }
   return res
     .status(200)
-    .json(await getAuditionPostApplications(req.params.auditionPostId));
+    .json(await getAuditionPostApplications(req.params.auditionPostId, status));
 }
 
 async function httpGetApplication(req, res) {
@@ -120,11 +125,17 @@ async function httpUpdateApplication(
   if (Object.keys(updates).length === 0) {
     throw new ErrorResponse('No editable application fields were provided', 400);
   }
+  if (updates.applicationStatus !== undefined && !isApplicationStatus(updates.applicationStatus)) {
+    throw new ErrorResponse('Unknown application status', 400);
+  }
   if (
     updates.applicationStatus &&
-    !canChangeStatus(application.applicationStatus, updates.applicationStatus)
+    !canTransition(application.applicationStatus, updates.applicationStatus)
   ) {
-    throw new ErrorResponse('Reopen a decided application before changing its decision', 409);
+    throw new ErrorResponse(
+      `Cannot move an application from ${application.applicationStatus} to ${updates.applicationStatus}`,
+      409
+    );
   }
   return res
     .status(200)
@@ -138,6 +149,43 @@ async function httpUpdateApplication(
     );
 }
 
+async function httpMoveApplication(
+  req: Request<Record<string, string>, unknown, MoveApplicationRequest>,
+  res: Response
+) {
+  const { status, note } = req.body ?? {};
+  if (!isApplicationStatus(status)) {
+    throw new ErrorResponse('Unknown application status', 400);
+  }
+  if (note !== undefined && (typeof note !== 'string' || note.length > 500)) {
+    throw new ErrorResponse('Note should be text of at most 500 characters', 400);
+  }
+  const application = await getApplication({ _id: req.params.id });
+  if (!application) {
+    throw new ErrorResponse('Application does not exist', 404);
+  }
+  if (!(await isPostOwnerOrAdmin(application, req.user))) {
+    throw new ErrorResponse("You're not authorized to move this application", 403);
+  }
+  if (status === application.applicationStatus) {
+    return res.status(200).json(application);
+  }
+  if (!canTransition(application.applicationStatus, status)) {
+    throw new ErrorResponse(
+      `Cannot move an application from ${application.applicationStatus} to ${status}`,
+      409
+    );
+  }
+  await updateApplication(
+    application.id,
+    { applicationStatus: status },
+    req.user._id,
+    application.applicationStatus,
+    note?.trim() || undefined
+  );
+  return res.status(200).json(await getApplication({ _id: application.id }));
+}
+
 async function httpDeleteApplication(req, res) {
   const application = await getApplication({ _id: req.params.id });
   if (!application) {
@@ -148,9 +196,9 @@ async function httpDeleteApplication(req, res) {
   }
   if (
     application.applicantId?._id?.toString() === req.user._id.toString() &&
-    application.applicationStatus !== STATUS.PENDING
+    application.applicationStatus !== STATUS.APPLIED
   ) {
-    throw new ErrorResponse('Only pending applications can be withdrawn', 409);
+    throw new ErrorResponse('Applications can only be withdrawn before they are shortlisted', 409);
   }
   return res.status(200).json(await deleteApplication(req.params.id));
 }
@@ -166,6 +214,7 @@ async function httpDeleteApplications(req, res) {
 export {
   httpCreateApplication,
   httpUpdateApplication,
+  httpMoveApplication,
   httpGetApplications,
   httpGetAuditionPostApplications,
   httpGetApplication,

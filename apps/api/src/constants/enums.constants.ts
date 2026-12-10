@@ -40,7 +40,10 @@ export const GENDER = Object.freeze({
 })
 
 export const STATUS = Object.freeze({
-    PENDING: "PENDING",
-    APPROVED: "APPROVED",
+    APPLIED: "APPLIED",
+    SHORTLISTED: "SHORTLISTED",
+    CALLBACK: "CALLBACK",
+    OFFERED: "OFFERED",
+    BOOKED: "BOOKED",
     REJECTED: "REJECTED"
 })

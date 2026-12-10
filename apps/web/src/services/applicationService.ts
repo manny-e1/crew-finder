@@ -2,6 +2,7 @@ import { AxiosResponse } from 'axios';
 import type {
   ApplicationDto,
   CreateApplicationRequest,
+  MoveApplicationRequest,
   UpdateApplicationRequest,
 } from '@crew-finder/contracts';
 import axios from '../axios';
@@ -46,5 +47,15 @@ export const updateApplication = async (
 
 export const deleteApplication = async (id: string): Promise<any> => {
   const res = await axios.delete(`/applications/${id}`);
+  return res.data;
+};
+
+export const moveApplication = async (
+  data: { id: string } & MoveApplicationRequest
+): Promise<IApplication> => {
+  const res = await axios.patch(`/applications/${data.id}/status`, {
+    status: data.status,
+    note: data.note,
+  });
   return res.data;
 };
