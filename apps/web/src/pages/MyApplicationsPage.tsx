@@ -22,10 +22,35 @@ function MyApplicationsPage() {
     ['myApplications', currentUser?.id],
     getAllApplications
   );
-  const { mutate: withdraw, isLoading: isWithdrawing } = useMutation(
+  const {
+    mutate: withdraw,
+    isLoading: isWithdrawing,
+    error: withdrawError,
+  } = useMutation(
     deleteApplication,
     {
-      onSuccess: () =>
+      onSuccess: async (_, applicationId) => {
+        const application = queryClient
+          .getQueryData<IApplication[]>(['myApplications', currentUser?.id])
+          ?.find((item) => item._id === applicationId);
+        const refreshes = [
+          queryClient.invalidateQueries({
+            queryKey: ['myApplications', currentUser?.id],
+          }),
+          queryClient.invalidateQueries({ queryKey: ['applications'] }),
+          queryClient.invalidateQueries({ queryKey: ['searchAudition'] }),
+          queryClient.invalidateQueries({ queryKey: ['auditionPosts'] }),
+        ];
+        if (application?.auditionPostId?._id) {
+          refreshes.push(
+            queryClient.invalidateQueries({
+              queryKey: ['auditionPost', 'detail', application.auditionPostId._id],
+            })
+          );
+        }
+        await Promise.all(refreshes);
+      },
+      onError: () =>
         queryClient.invalidateQueries({
           queryKey: ['myApplications', currentUser?.id],
         }),
@@ -107,6 +132,12 @@ function MyApplicationsPage() {
             </li>
           ))}
         </ul>
+      )}
+      {withdrawError && (
+        <p className="mt-4 text-sm text-red-600">
+          {(withdrawError as AxiosError<{ message: string }>).response?.data?.message ||
+            'Could not withdraw this application. Refresh the page and try again.'}
+        </p>
       )}
     </main>
   );
