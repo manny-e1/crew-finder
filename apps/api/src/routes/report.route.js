@@ -4,6 +4,7 @@ import {
   httpGetReportById,
   httpGetReports,
   httpReportUser,
+  httpReviewReport,
 } from '../controllers/report/report.controllers.js';
 import { isAdmin } from '../middlewares/elevatedRole.js';
 import { errorCatcher } from '../middlewares/error.js';
@@ -29,5 +30,12 @@ router
     errorCatcher(isAuthenticated),
     errorCatcher(isAdmin),
     errorCatcher(httpDeleteReport)
+  );
+router
+  .route('/:id/review')
+  .put(
+    errorCatcher(isAuthenticated),
+    errorCatcher(isAdmin),
+    errorCatcher(httpReviewReport)
   );
 export default router;

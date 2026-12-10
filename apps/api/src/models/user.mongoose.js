@@ -31,6 +31,7 @@ const userSchema = mongoose.Schema(
       required: true,
       default: false,
     },
+    deactivatedAt: Date,
     role: {
       type: String,
       required: true,

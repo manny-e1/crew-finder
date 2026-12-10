@@ -2,6 +2,7 @@ import {
   deleteReport,
   getReportById,
   getReports,
+  reviewReport,
   reportUser,
 } from '../../services/report.services.js';
 
@@ -21,4 +22,8 @@ export async function httpGetReportById(req, res) {
 export async function httpDeleteReport(req, res) {
   await deleteReport(req.params.id);
   res.status(200).json({ message: 'Success' });
+}
+
+export async function httpReviewReport(req, res) {
+  res.status(200).json(await reviewReport(req.params.id, req.user._id, req.body));
 }
