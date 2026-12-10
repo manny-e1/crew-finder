@@ -187,7 +187,8 @@ test('with no store and no env, uploads give 503 and reads still work', async ()
   setMediaStore(null);
   try {
     const user = await makeUser();
-    await postReel(user.auth).expect(503);
+    const res = await postReel(user.auth).expect(503);
+    expect(res.body.message).toBe('Media uploads are not configured');
     await request(app).get(`/media/users/${user.id}`).expect(200);
   } finally {
     Object.assign(process.env, saved);

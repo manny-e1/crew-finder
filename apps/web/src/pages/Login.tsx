@@ -1,4 +1,5 @@
-import { MouseEvent, ReactElement, useState } from 'react';
+import { FormEvent, ReactElement, useState } from 'react';
+import { AxiosError } from 'axios';
 import Header from '../components/Header';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
@@ -32,7 +33,7 @@ function Login(): ReactElement {
       navigate(safeReturnPath(location.state?.from), { replace: true });
     } });
 
-  const submitHandler = (e: MouseEvent<HTMLButtonElement>) => {
+  const submitHandler = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     mutate({ email, password });
   };
@@ -41,7 +42,7 @@ function Login(): ReactElement {
       <Header />
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="rounded-lg bg-white py-8 px-6 shadow sm:px-10">
-          <div className="mb-0 space-y-6">
+          <form className="mb-0 space-y-6" onSubmit={submitHandler} noValidate>
             {location.state?.message && (
               <p className="text-green-700">{location.state.message}</p>
             )}
@@ -96,14 +97,18 @@ function Login(): ReactElement {
               font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none
               focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 
               disabled:opacity-50"
-                onClick={submitHandler}
+                type="submit"
                 disabled={isPending}
               >
                 {isPending ? 'Loading...' : 'Sign in'}
               </button>
             </div>
-            {error && <p className="text-red-400">{JSON.stringify(error)}</p>}
-          </div>
+            {error && (
+              <p className="text-red-500">
+                {(error as AxiosError<{ message?: string }>).response?.data?.message ?? 'Sign in failed'}
+              </p>
+            )}
+          </form>
         </div>
       </div>
     </>

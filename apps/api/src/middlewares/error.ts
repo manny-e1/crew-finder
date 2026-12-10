@@ -28,8 +28,9 @@ function errorHandler(err, _, res, next) {
   const isDuplicateApplication =
     isDuplicate && err.keyPattern?.auditionPostId && err.keyPattern?.applicantId;
   const statusCode = err.statusCode || (isDuplicate ? 409 : err.name === 'MulterError' ? 400 : 500);
+  const hideMessage = statusCode >= 500 && !(err instanceof ErrorResponse && statusCode !== 500);
   res.status(statusCode).json({
-    message: statusCode >= 500
+    message: hideMessage
       ? 'Internal server error'
       : isDuplicate
       ? isDuplicateApplication

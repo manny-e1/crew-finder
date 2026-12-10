@@ -9,8 +9,7 @@ export function AdminTab({ children }: { label: string; children: ReactNode }) {
 type AdminTabElement = ReactElement<{ label: string; children: ReactNode }>;
 
 const SideBar = ({ children, initialTab }: { children: AdminTabElement[]; initialTab: string | null }) => {
-  const [activeTab, setActiveTab] = useState(children[0].props.label);
-  //   const router = useRouter();
+  const [activeTab, setActiveTab] = useState(initialTab || slugify(children[0].props.label));
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -20,13 +19,7 @@ const SideBar = ({ children, initialTab }: { children: AdminTabElement[]; initia
   };
 
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  }, []);
-
-  useEffect(() => {
-    navigate(`${location.pathname}?tab=${slugify(activeTab)}`, { replace: true });
+    navigate(`${location.pathname}?tab=${activeTab}`, { replace: true });
   }, [activeTab, location.pathname, navigate]);
 
   return (

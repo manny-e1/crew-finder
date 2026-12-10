@@ -124,7 +124,7 @@ function EditProfile({
             Region
           </label>
           <RegionDropdown
-            countryValueType="short"
+            countryValueType={(user.address?.country || 'ET').length === 2 ? 'short' : 'full'}
             country={user.address?.country || 'ET'}
             value={region}
             onChange={(value) => setRegion(value)}

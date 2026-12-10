@@ -20,7 +20,12 @@ function AdminPage() {
   const tab = new URLSearchParams(search);
   return (
     <div>
-      <button onClick={logout}>Logout</button>
+      <header className="flex items-center justify-between border-b bg-white px-6 py-3">
+        <span className="text-lg font-semibold">Crew Finder admin</span>
+        <button onClick={logout} className="text-sm text-red-500 hover:text-red-700">
+          Logout
+        </button>
+      </header>
       <SideBar initialTab={tab.get('tab')}>
         <AdminTab label="Users">
           <AdminUsersList />
