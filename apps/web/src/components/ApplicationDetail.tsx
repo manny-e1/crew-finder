@@ -1,4 +1,4 @@
-import { CheckBadgeIcon, XMarkIcon } from '@heroicons/react/24/solid';
+import { XMarkIcon } from '@heroicons/react/24/solid';
 import {
   useMutation,
   useQuery,
@@ -16,6 +16,8 @@ import {
 } from '../services/applicationService';
 import { Status } from '../enums/enums';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
+import VerifiedBadge from './trust/VerifiedBadge';
+import ApplicationSelfTape from './media/ApplicationSelfTape';
 
 function ApplicationDetail({
   applicationId,
@@ -91,6 +93,7 @@ function ApplicationDetail({
             <p className="text-size-sm pt-1 font-light line-clamp-3">
               {application?.applicationLetter}
             </p>
+            <ApplicationSelfTape applicationId={applicationId} canUpload={false} />
             <div className="my-2 flex items-center space-x-2">
               <p className="">Application Status:</p>
               <p
@@ -129,15 +132,7 @@ function ApplicationDetail({
                   <p className="md:text-size-sm text-sm text-blue-400">
                     {application?.applicantId?.fullName}
                   </p>
-                  <CheckBadgeIcon
-                    className={
-                      application?.applicantId?.verification === 'FAMOUS'
-                        ? 'h-4 text-blue-500'
-                        : application?.applicantId?.verification === 'ENDORSED'
-                        ? 'h-4 text-black'
-                        : 'hidden'
-                    }
-                  />
+                  <VerifiedBadge verification={application?.applicantId?.verification} />
                 </div>
               </div>
               <div className="flex space-x-2">
