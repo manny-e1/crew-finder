@@ -49,14 +49,14 @@ function UserSearchPage() {
           <p>age:</p>
           <input
             className="h-7 w-20"
-            inputMode="numeric"
+            type="number"
             placeholder="min"
             value={min}
             onChange={(e) => setMin(+e.target.value)}
           />
           <input
             className="h-7 w-20"
-            inputMode="numeric"
+            type="number"
             placeholder="max"
             value={max}
             onChange={(e) =>

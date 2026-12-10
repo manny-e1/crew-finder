@@ -18,7 +18,7 @@ function Authenticated({ Component }: { Component: FC }) {
     return (
       <>
         <Header />
-        <Component />;
+        <Component />
       </>
     );
   return <></>;

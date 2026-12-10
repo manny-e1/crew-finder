@@ -1,19 +1,16 @@
-import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { deleteUser, getAllUsers } from '../../store/user/api.user';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { deleteUser, getAllUsers } from '../../services/userService';
 import { capitalizeFirstLetter } from '../../util/firstLetterCapitalizer';
 
 function AdminUsersList() {
-  const dispatch = useDispatch();
-  const { allUsers } = useSelector((state) => state.getAllUsers);
+  const queryClient = useQueryClient();
+  const { data: allUsers = [], isLoading, error } = useQuery(['adminUsers'], getAllUsers);
+  const deleteMutation = useMutation(deleteUser, {
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminUsers'] }),
+  });
 
-  useEffect(() => {
-    dispatch(getAllUsers());
-  }, []);
-
-  const submitHandler = (id) => {
-    dispatch(deleteUser(id));
-  };
+  if (isLoading) return <p className="p-4">Loading users…</p>;
+  if (error) return <p className="p-4 text-red-600">Could not load users.</p>;
 
   return (
     <div>
@@ -30,8 +27,8 @@ function AdminUsersList() {
           </tr>
         </thead>
         <tbody className="bg-yellow-100">
-          {allUsers?.map((user) => (
-            <tr>
+          {allUsers.map((user) => (
+            <tr key={user._id}>
               <td className="border-r px-3 py-1 text-size-sm">
                 {user?.fullName}
               </td>
@@ -51,7 +48,8 @@ function AdminUsersList() {
               <td className="border-r px-3 py-1">
                 <button
                   className="text-red-500 py-1 px-5"
-                  onClick={() => submitHandler(user?._id)}
+                  disabled={deleteMutation.isLoading}
+                  onClick={() => deleteMutation.mutate(user._id)}
                 >
                   delete
                 </button>
@@ -60,6 +58,7 @@ function AdminUsersList() {
           ))}
         </tbody>
       </table>
+      {deleteMutation.error && <p className="p-3 text-red-600">Could not delete the user.</p>}
     </div>
   );
 }

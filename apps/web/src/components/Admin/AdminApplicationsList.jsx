@@ -1,22 +1,16 @@
-import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import {
-  deleteApplication,
-  listAllApplications,
-} from '../../store/application/api.application';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { deleteApplication, getAllApplications } from '../../services/applicationService';
 import { capitalizeFirstLetter } from '../../util/firstLetterCapitalizer';
 
 function AdminApplicationsList() {
-  const dispatch = useDispatch();
-  const { applications } = useSelector((state) => state.allApplications);
+  const queryClient = useQueryClient();
+  const { data: applications = [], isLoading, error } = useQuery(['adminApplications'], getAllApplications);
+  const deleteMutation = useMutation(deleteApplication, {
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminApplications'] }),
+  });
 
-  useEffect(() => {
-    dispatch(listAllApplications());
-  }, []);
-
-  const submitHandler = (id) => {
-    dispatch(deleteApplication(id));
-  };
+  if (isLoading) return <p className="p-4">Loading applications…</p>;
+  if (error) return <p className="p-4 text-red-600">Could not load applications.</p>;
 
   return (
     <div>
@@ -32,8 +26,8 @@ function AdminApplicationsList() {
           </tr>
         </thead>
         <tbody className="bg-yellow-100">
-          {applications?.map((application) => (
-            <tr>
+          {applications.map((application) => (
+            <tr key={application._id}>
               <td className="border-r px-3 py-1 text-size-sm">
                 {application?._id}
               </td>
@@ -52,7 +46,8 @@ function AdminApplicationsList() {
               <td className="border-r px-3 py-1 text-size-sm">
                 <button
                   className="text-red-500 py-1 text-size-sm px-5"
-                  onClick={() => submitHandler(application?._id)}
+                  disabled={deleteMutation.isLoading}
+                  onClick={() => deleteMutation.mutate(application._id)}
                 >
                   delete
                 </button>
@@ -61,6 +56,7 @@ function AdminApplicationsList() {
           ))}
         </tbody>
       </table>
+      {deleteMutation.error && <p className="p-3 text-red-600">Could not delete the application.</p>}
     </div>
   );
 }

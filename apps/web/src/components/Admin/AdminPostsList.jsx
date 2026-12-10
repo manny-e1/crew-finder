@@ -1,21 +1,16 @@
-import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import {
-  deleteAuditionPost,
-  listAuditionPosts,
-} from '../../store/auditionPost/api.auditionpost';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { deleteAuditionPost, getAuditionPosts } from '../../services/auditionPostService';
 
 function AdminPostsList() {
-  const dispatch = useDispatch();
-  const { auditionPosts } = useSelector((state) => state.auditionPostList);
+  const queryClient = useQueryClient();
+  const { data, isLoading, error } = useQuery(['adminPosts'], () => getAuditionPosts());
+  const deleteMutation = useMutation(deleteAuditionPost, {
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminPosts'] }),
+  });
+  const auditionPosts = data?.items ?? [];
 
-  useEffect(() => {
-    dispatch(listAuditionPosts(''));
-  }, []);
-
-  const submitHandler = (id) => {
-    dispatch(deleteAuditionPost(id));
-  };
+  if (isLoading) return <p className="p-4">Loading audition posts…</p>;
+  if (error) return <p className="p-4 text-red-600">Could not load audition posts.</p>;
 
   return (
     <div>
@@ -30,8 +25,8 @@ function AdminPostsList() {
           </tr>
         </thead>
         <tbody className="bg-yellow-100">
-          {auditionPosts?.map((auditionPost) => (
-            <tr>
+          {auditionPosts.map((auditionPost) => (
+            <tr key={auditionPost._id}>
               <td className="border-r px-3 py-1 text-size-sm">
                 {auditionPost?._id}
               </td>
@@ -47,7 +42,8 @@ function AdminPostsList() {
               <td className="border-r px-3 py-1 text-size-sm">
                 <button
                   className="text-red-500 py-1 text-size-sm px-5"
-                  onClick={() => submitHandler(auditionPost?._id)}
+                  disabled={deleteMutation.isLoading}
+                  onClick={() => deleteMutation.mutate(auditionPost._id)}
                 >
                   delete
                 </button>
@@ -56,6 +52,7 @@ function AdminPostsList() {
           ))}
         </tbody>
       </table>
+      {deleteMutation.error && <p className="p-3 text-red-600">Could not delete the audition post.</p>}
     </div>
   );
 }

@@ -1,7 +1,5 @@
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import { Provider } from 'react-redux';
-import configureStore from './store/configureStore';
 import { StrictMode } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import Authenticated from './components/Authenticated';
@@ -23,8 +21,12 @@ import RecentPostsPage from './pages/RecentPostsPage';
 import PersonalizedPostsPage, {
   loader as personalizedPostsPageLoader,
 } from './pages/PersonalizedPostsPage';
-
-const store = configureStore();
+import ConfirmEmail from './pages/ConfirmEmail';
+import ResetPassword from './pages/ResetPassword';
+import MyApplicationsPage from './pages/MyApplicationsPage';
+import ChatPage from './pages/ChatPage';
+import AdminPage from './components/Admin/AdminPage';
+import AdminRole from './components/AdminRole';
 
 const element: HTMLElement = document.getElementById('root') as HTMLElement;
 
@@ -72,6 +74,18 @@ const router = (queryClient: QueryClient) =>
       element: <Authenticated Component={Apply} />,
     },
     {
+      path: '/applications/mine',
+      element: <Authenticated Component={MyApplicationsPage} />,
+    },
+    {
+      path: '/messages',
+      element: <Authenticated Component={ChatPage} />,
+    },
+    {
+      path: '/admin',
+      element: <AdminRole Component={AdminPage} />,
+    },
+    {
       path: '/profile/:id',
       element: <Authenticated Component={Profile} />,
     },
@@ -91,6 +105,14 @@ const router = (queryClient: QueryClient) =>
       path: '/signup',
       element: <Signup />,
     },
+    {
+      path: '/confirm-email/:token',
+      element: <ConfirmEmail />,
+    },
+    {
+      path: '/reset-password/:token',
+      element: <ResetPassword />,
+    },
   ]);
 
 const root = ReactDOM.createRoot(element);
@@ -98,11 +120,9 @@ const queryClient = new QueryClient();
 const dataRouter = router(queryClient);
 root.render(
   <StrictMode>
-    <Provider store={store}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={dataRouter} />
-      </QueryClientProvider>
-    </Provider>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={dataRouter} />
+    </QueryClientProvider>
   </StrictMode>
 );
 

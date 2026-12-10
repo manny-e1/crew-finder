@@ -10,8 +10,9 @@ function AdminRole({ Component }: { Component: FC }) {
   useEffect(() => {
     if (!currentUser) navigate('/login');
     else if (currentUser.role !== Role.admin) navigate('/');
-  }, []);
+  }, [currentUser, navigate]);
   if (currentUser?.role === Role.admin) return <Component />;
+  return null;
 }
 
 export default AdminRole;

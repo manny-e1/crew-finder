@@ -1,141 +1,46 @@
-import { ChangeEvent, ReactNode, useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ChangeEvent, useState } from 'react';
+import { NavLink, Outlet, useSearchParams } from 'react-router-dom';
 import Select from 'react-select';
 import { RegionDropdown } from 'react-country-region-selector';
-import { useQuery } from '@tanstack/react-query';
-import {
-  getAuditionPosts,
-  IAuditionPost,
-} from '../services/auditionPostService';
-import { useAtom } from 'jotai';
-import { currentUserAtom } from '../atoms/localStorageAtoms';
 import { slugify } from '../util/slugify';
-import { queryAtom } from '../atoms/queryAtom';
+import { Gender, Talent } from '../enums/enums';
 
 function Homepage() {
-  let [query, setQuery] = useAtom(queryAtom);
-  const [applicationCount, setApplicationCount] = useState('');
-  const [region, setRegion] = useState('');
-  // const [talents, setTalents] = useState(location.search && location.search.split("=")[1].split(',').map(talent => talent));
-  // const auditionPostList = useSelector((state) => state.auditionPostList);
-  const [currentUser] = useAtom(currentUserAtom);
-  // const { loading, error, auditionPosts } = auditionPostList;
-  // const removeTag = (tag) => {
-  //     setTalents([...talents.filter(tobeRemoved => tobeRemoved !== tag.replace(" ", "%20").toLowerCase())])
-  //     location.search = location.search.replace(tag.replace(" ", "%20").toLowerCase(), "")
-  // }
-  // console.log(auditionPosts);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [d, setDD] = useState<string[]>([]);
-  const options = [
-    { value: 'Actor', label: 'Actor' },
-    { value: 'Make-up Artist', label: 'Make-up Artist' },
-    { value: 'vanilla', label: 'Vanilla' },
-    { value: 'va', label: 'Va' },
-  ];
+  const options = Object.values(Talent).map((value) => ({
+    value,
+    label: value.replace(/\w\S*/g, (word) => word[0] + word.slice(1).toLowerCase()),
+  }));
 
   type Options = typeof options[0];
 
-  const items = ['male', 'female'];
-  const [gender, setGender] = useState<string[]>([]);
+  const items = Object.values(Gender);
+  const talents = searchParams.get('talents[in]')?.split(',').filter(Boolean) ?? [];
+  const genders = searchParams.get('gender[in]')?.split(',').filter(Boolean) ?? [];
+  const region = searchParams.get('region') ?? '';
+  const sort = searchParams.get('sort') ?? 'newest';
+  const minimumApplications = searchParams.get('applicationCount[gte]');
+  const maximumApplications = searchParams.get('applicationCount[lte]');
+  const applicationCount =
+    minimumApplications === '30' && !maximumApplications
+      ? '30+'
+      : minimumApplications && maximumApplications
+      ? `${minimumApplications}-${maximumApplications}`
+      : '';
+  const queryString = searchParams.toString();
 
-  const onChangeItem = (id: string) => {
-    let selected = gender;
-    let find = selected.indexOf(id);
-
-    if (find > -1) {
-      selected.splice(find, 1);
-    } else {
-      selected.push(id);
-    }
-    setGender([...selected]);
+  const updateFilters = (keys: string[], values: Record<string, string>) => {
+    const nextParams = new URLSearchParams(searchParams);
+    keys.forEach((key) => nextParams.delete(key));
+    nextParams.delete('page');
+    Object.entries(values).forEach(([key, value]) => {
+      if (value) nextParams.set(key, value);
+    });
+    setSearchParams(nextParams);
   };
 
-  const memoedGender = useMemo(() => gender, [gender]);
-  const memoedD = useMemo(() => d, [d]);
-
   const [hidden, setHidden] = useState('hidden');
-
-  const { isLoading, error, data } = useQuery<IAuditionPost[], Error>(
-    ['auditionPosts', query],
-    () => getAuditionPosts(query),
-    { refetchOnWindowFocus: false }
-  );
-  const filteredAuditionPosts = useMemo(
-    () =>
-      data?.filter((auditionPost) =>
-        auditionPost?.talents?.includes(currentUser!.talent)
-      ),
-    [data]
-  );
-  // const ClearIndicator = props => {
-  //     const {
-  //         children = <CustomClearText />,
-  //         getStyles,
-  //         innerProps: { ref, ...restInnerProps },
-  //     } = props;
-  //     return (
-  //         <div
-  //             {...restInnerProps}
-  //             ref={ref}
-  //             style={getStyles('clearIndicator', props)}
-  //         >
-  //             <div style={{ padding: '0px 5px' }}>{children}</div>
-  //         </div>
-  //     );
-  // };
-  // const ClearIndicatorStyles = (base, state) => ({
-  //     ...base,
-  //     cursor: 'pointer',
-  //     color: state.isFocused ? 'blue' : 'black',
-  // });
-
-  useEffect(() => {
-    let newQuery = query;
-
-    if (gender.length > 0) {
-      gender.forEach((gen: string) => {
-        newQuery =
-          query !== ''
-            ? query + `&gender[in]=${gen.toUpperCase()}`
-            : `?gender[in]=${gen.toUpperCase()}`;
-      });
-    }
-
-    if (applicationCount === '30+')
-      newQuery =
-        query !== ''
-          ? query + `&applicationCount[gte]=${30}`
-          : `?applicationCount[gte]=${30}`;
-    else if (applicationCount !== '') {
-      const count = applicationCount.split('-').map((num) => +num);
-      newQuery =
-        query !== ''
-          ? query +
-            `&applicationCount[gte]=${count[0]}&applicationCount[lte]=${count[1]}`
-          : `?applicationCount[gte]=${count[0]}&applicationCount[lte]=${count[1]}`;
-    }
-    if (region !== '')
-      newQuery =
-        query !== '' ? query + `&region=${region}` : `?region=${region}`;
-
-    if (d.length > 0) {
-      const len = d.length;
-      let str = '';
-      for (let i = 0; i < len; i++) {
-        if (i === len - 1) {
-          str += d[i];
-          break;
-        }
-        str += `${d[i]},`;
-      }
-      newQuery =
-        query !== '' ? query + `&talents[in]=${str}` : `?talents[in]=${str}`;
-    }
-    if (newQuery !== query) {
-      setQuery(newQuery);
-    }
-  }, [memoedGender, memoedD, region, applicationCount]);
 
   return (
     <div>
@@ -161,6 +66,26 @@ function Homepage() {
               <div className="space-y-6 py-10">
                 <div>
                   <label
+                    className="block text-sm font-medium text-gray-700"
+                    htmlFor="sort"
+                  >
+                    Sort by
+                  </label>
+                  <select
+                    className="mt-1 w-full rounded border-gray-300 lg:w-64"
+                    id="sort"
+                    onChange={(event) =>
+                      updateFilters(['sort'], { sort: event.target.value })
+                    }
+                    value={sort}
+                  >
+                    <option value="newest">Newest</option>
+                    <option value="oldest">Oldest</option>
+                    <option value="applications">Most applications</option>
+                  </select>
+                </div>
+                <div>
+                  <label
                     htmlFor="catagory"
                     className="text sm block font-medium text-gray-700"
                   >
@@ -171,10 +96,18 @@ function Homepage() {
                       options={options}
                       className="w-full lg:w-64"
                       isMulti
+                      value={options.filter((option) =>
+                        talents.includes(option.value)
+                      )}
                       onChange={(e) =>
-                        Array.isArray(e)
-                          ? setDD(e.map((x: Options) => x.value.toUpperCase()))
-                          : setDD([])
+                        updateFilters(
+                          ['talents[in]'],
+                          {
+                            'talents[in]': Array.isArray(e)
+                              ? e.map((option: Options) => option.value).join(',')
+                              : '',
+                          }
+                        )
                       }
                     />
                   </div>
@@ -194,7 +127,9 @@ function Homepage() {
                       classes='block appearance-none lg:w-64 w-full bg-gray-200 border border-gray-200 text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500"'
                       country="ET"
                       value={region}
-                      onChange={(val) => setRegion(val)}
+                      onChange={(value) =>
+                        updateFilters(['region'], { region: value })
+                      }
                     />
                   </div>
                 </div>
@@ -214,8 +149,15 @@ function Homepage() {
                           className="form-radio"
                           name="radio"
                           value="0-10"
+                          checked={applicationCount === '0-10'}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            setApplicationCount(e.target.value)
+                            updateFilters(
+                              ['applicationCount[gte]', 'applicationCount[lte]'],
+                              {
+                                'applicationCount[gte]': e.target.value.split('-')[0],
+                                'applicationCount[lte]': e.target.value.split('-')[1],
+                              }
+                            )
                           }
                         />
                         <p className="mx-2">0 - 10</p>
@@ -228,8 +170,15 @@ function Homepage() {
                           className="form-radio"
                           name="radio"
                           value="10-20"
+                          checked={applicationCount === '10-20'}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            setApplicationCount(e.target.value)
+                            updateFilters(
+                              ['applicationCount[gte]', 'applicationCount[lte]'],
+                              {
+                                'applicationCount[gte]': e.target.value.split('-')[0],
+                                'applicationCount[lte]': e.target.value.split('-')[1],
+                              }
+                            )
                           }
                         />
                         <p className="mx-2">10 - 20</p>
@@ -242,8 +191,15 @@ function Homepage() {
                           className="form-radio"
                           name="radio"
                           value="20-30"
+                          checked={applicationCount === '20-30'}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            setApplicationCount(e.target.value)
+                            updateFilters(
+                              ['applicationCount[gte]', 'applicationCount[lte]'],
+                              {
+                                'applicationCount[gte]': e.target.value.split('-')[0],
+                                'applicationCount[lte]': e.target.value.split('-')[1],
+                              }
+                            )
                           }
                         />
                         <p className="mx-2">20 - 30</p>
@@ -256,8 +212,12 @@ function Homepage() {
                           className="form-radio"
                           name="radio"
                           value="30+"
+                          checked={applicationCount === '30+'}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            setApplicationCount(e.target.value)
+                            updateFilters(
+                              ['applicationCount[gte]', 'applicationCount[lte]'],
+                              { 'applicationCount[gte]': e.target.value.replace('+', '') }
+                            )
                           }
                         />
                         <p className="mx-2">30+</p>
@@ -279,7 +239,16 @@ function Homepage() {
                         <label className="inline-flex items-center">
                           <input
                             type="checkbox"
-                            onChange={() => onChangeItem(item)}
+                            checked={genders.includes(item)}
+                            onChange={() => {
+                              const nextGenders = new Set(genders);
+                              if (nextGenders.has(item)) nextGenders.delete(item);
+                              else nextGenders.add(item);
+                              updateFilters(
+                                ['gender[in]'],
+                                { 'gender[in]': [...nextGenders].join(',') }
+                              );
+                            }}
                           />
                           <p className="mx-2">{item}</p>
                         </label>
@@ -287,42 +256,41 @@ function Homepage() {
                     ))}
                   </div>
                 </div>
+                <button
+                  className="text-sm text-indigo-600 underline"
+                  onClick={() => setSearchParams(new URLSearchParams())}
+                  type="button"
+                >
+                  Clear filters
+                </button>
               </div>
             </form>
           </section>
           <section className="w-full bg-white pt-5 md:mx-2  md:rounded-2xl lg:w-3/6">
-            {/* <div className="flex flex-wrap">
-                            {query && talents?.map(talent => (
-                                <Tag text={talent.replace(/%20/g, " ").toUpperCase()} removeTag={removeTag} />
-                            ))}
-                        </div> */}
-            {error && error.message.includes('Not Authenticated') ? (
-              <div>{error.message}</div>
-            ) : (
-              <>
-                <ul className="flex justify-center gap-8">
-                  {['Recent', 'For You'].map((tab) => (
-                    <li key={tab}>
-                      <NavLink
-                        to={slugify(tab)}
-                        className={({ isActive, isPending }) =>
-                          ` px-5 ${
-                            isActive
-                              ? 'border-b-2 border-blue-500 pb-1 font-bold text-blue-500'
-                              : isPending
-                              ? 'border-b-2 border-blue-200 '
-                              : ''
-                          }`
-                        }
-                      >
-                        {tab}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-                <Outlet />
-              </>
-            )}
+            <ul className="flex justify-center gap-8">
+              {['Recent', 'For You'].map((tab) => (
+                <li key={tab}>
+                  <NavLink
+                    to={{
+                      pathname: slugify(tab),
+                      search: queryString ? `?${queryString}` : '',
+                    }}
+                    className={({ isActive, isPending }) =>
+                      ` px-5 ${
+                        isActive
+                          ? 'border-b-2 border-blue-500 pb-1 font-bold text-blue-500'
+                          : isPending
+                          ? 'border-b-2 border-blue-200 '
+                          : ''
+                      }`
+                    }
+                  >
+                    {tab}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+            <Outlet />
           </section>
           <section className="hidden w-1/6 lg:flex "></section>
         </div>
@@ -332,7 +300,3 @@ function Homepage() {
 }
 
 export default Homepage;
-
-function Label({ label, children }: { label: string; children: ReactNode }) {
-  return <>{children}</>;
-}

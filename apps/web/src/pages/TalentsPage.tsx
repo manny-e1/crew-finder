@@ -1,6 +1,5 @@
 import { useAtom } from 'jotai';
 import { MouseEvent, useState } from 'react';
-import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { talentsAtom } from '../atoms/localStorageAtoms';
 import PostSteps from '../components/PostSteps';
