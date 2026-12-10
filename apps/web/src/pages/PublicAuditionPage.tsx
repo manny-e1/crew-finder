@@ -49,7 +49,10 @@ function PublicAuditionPage() {
   } else {
     content = (
       <article className="rounded-xl border bg-white py-5">
-        <h1 className="border-b p-5 text-xl">{post.title}</h1>
+        <div className="border-b p-5">
+          {post.project && <p className="text-sm font-light">Project: {post.project.title}</p>}
+          <h1 className="text-xl">{post.title}</h1>
+        </div>
         <div className="border-b p-5">
           <div className="flex flex-wrap">
             {post.talents.map((talent) => (
