@@ -28,7 +28,12 @@ function PublicAuditionPage() {
   });
 
   useEffect(() => {
-    if (post) document.title = `${post.title} | Crew Finder`;
+    if (!post) return;
+    const previousTitle = document.title;
+    document.title = `${post.title} | Crew Finder`;
+    return () => {
+      document.title = previousTitle;
+    };
   }, [post]);
 
   let content;

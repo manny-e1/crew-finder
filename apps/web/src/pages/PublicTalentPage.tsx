@@ -53,7 +53,12 @@ function PublicTalentPage() {
   });
 
   useEffect(() => {
-    if (talent) document.title = `${talent.fullName} | Crew Finder`;
+    if (!talent) return;
+    const previousTitle = document.title;
+    document.title = `${talent.fullName} | Crew Finder`;
+    return () => {
+      document.title = previousTitle;
+    };
   }, [talent]);
 
   let content;
