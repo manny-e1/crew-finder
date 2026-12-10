@@ -29,6 +29,7 @@ async function getPublicAuditionPost(id: string): Promise<PublicAuditionPostDto>
         verification?: PublicAuditionPostDto['author']['verification'];
       } | null;
     }>('author', '_id fullName avatar verification')
+    .populate<{ project: { _id: unknown; title: string } | null }>('project', '_id title')
     .lean();
   if (!post || !post.author) {
     throw new ErrorResponse('Audition post not found', 404);
@@ -45,6 +46,9 @@ async function getPublicAuditionPost(id: string): Promise<PublicAuditionPostDto>
     isAcceptingApplication: post.isAcceptingApplication ?? true,
     applicationCount: post.applicationCount ?? 0,
     createdAt: new Date(post.createdAt).toISOString(),
+    project: post.project
+      ? { _id: String(post.project._id), title: post.project.title }
+      : undefined,
     author: {
       _id: String(post.author._id),
       fullName: post.author.fullName,

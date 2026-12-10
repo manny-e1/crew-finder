@@ -22,7 +22,7 @@ const postReel = (auth: string, body = mp4Bytes(), opts = mp4) =>
   request(app).post('/media/reels').set('Authorization', auth).attach('file', body, opts);
 
 async function applied() {
-  const { applicantAuth, applicantId, directorAuth, thirdAuth, appId } = await (async () => {
+  const { applicantAuth, applicantId, directorAuth, thirdAuth, appId, postId } = await (async () => {
     const director = await makeUser({ role: 'PRO_DIRECTOR' });
     const applicant = await makeUser();
     const third = await makeUser();
@@ -38,9 +38,10 @@ async function applied() {
       directorAuth: director.auth,
       thirdAuth: third.auth,
       appId: res.body._id ?? res.body.id,
+      postId: post.id as string,
     };
   })();
-  return { applicantAuth, applicantId, directorAuth, thirdAuth, appId };
+  return { applicantAuth, applicantId, directorAuth, thirdAuth, appId, postId };
 }
 
 const putTape = (appId: string, auth: string, body = mp4Bytes()) =>
@@ -156,6 +157,27 @@ test('the post owner reads the tape and a third user gets 403', async () => {
     .get(`/media/applications/${appId}/self-tape`)
     .set('Authorization', thirdAuth)
     .expect(403);
+});
+
+test('the batch endpoint lists tape application ids for the post owner and admins only', async () => {
+  const { applicantAuth, directorAuth, thirdAuth, appId, postId } = await applied();
+  const admin = await makeUser({ role: 'ADMIN' });
+  const url = `/media/auditions/${postId}/self-tapes`;
+  const empty = await request(app).get(url).set('Authorization', directorAuth).expect(200);
+  expect(empty.body).toEqual({ applicationIds: [] });
+  await putTape(appId, applicantAuth).expect(200);
+  const owner = await request(app).get(url).set('Authorization', directorAuth).expect(200);
+  expect(owner.body).toEqual({ applicationIds: [appId] });
+  const adminRes = await request(app).get(url).set('Authorization', admin.auth).expect(200);
+  expect(adminRes.body).toEqual({ applicationIds: [appId] });
+  await request(app).get(url).set('Authorization', thirdAuth).expect(403);
+  await request(app).get(url).set('Authorization', applicantAuth).expect(403);
+  await request(app).get(url).expect(401);
+  await request(app)
+    .get('/media/auditions/0123456789abcdef01234567/self-tapes')
+    .set('Authorization', directorAuth)
+    .expect(404);
+  await request(app).get('/media/auditions/nope/self-tapes').set('Authorization', directorAuth).expect(400);
 });
 
 test('only the applicant can upload a self-tape', async () => {

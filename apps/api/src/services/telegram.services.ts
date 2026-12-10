@@ -12,6 +12,7 @@ import UserModel from '../models/user.mongoose.js';
 import { ErrorResponse } from '../utils/errorResponse.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { hashToken } from '../utils/generateToken.js';
+import { scanPost } from './scamSignals.js';
 import { excerpt, shareUrlFor } from './share.services.js';
 
 export type TelegramResponse = { ok: boolean; status: number; description?: string };
@@ -259,6 +260,7 @@ export async function notifyMatchingUsers(auditionPostId: string) {
   if (!isTelegramConfigured()) return 0;
   const post = await AuditionPostModel.findById(auditionPostId).lean();
   if (!post) return 0;
+  if (scanPost(post).some((signal) => signal.severity === 'high')) return 0;
   const recipients = await findRecipients(post);
   const text = auditionMessage(post);
   const replyMarkup = {

@@ -16,3 +16,7 @@ export interface UserMediaDto {
   reels: MediaAssetDto[];
   voiceSamples: MediaAssetDto[];
 }
+
+export interface SelfTapeIdsDto {
+  applicationIds: string[];
+}

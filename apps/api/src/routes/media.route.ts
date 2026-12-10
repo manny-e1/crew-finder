@@ -3,6 +3,7 @@ import {
   httpDeleteMedia,
   httpDeleteSelfTape,
   httpGetSelfTape,
+  httpGetSelfTapeIds,
   httpGetUserMedia,
   httpPostReel,
   httpPostVoiceSample,
@@ -28,6 +29,12 @@ router.post(
   errorCatcher(isAuthenticated),
   receiveMedia('audio'),
   errorCatcher(httpPostVoiceSample)
+);
+
+router.get(
+  '/auditions/:auditionPostId/self-tapes',
+  errorCatcher(isAuthenticated),
+  errorCatcher(httpGetSelfTapeIds)
 );
 
 router

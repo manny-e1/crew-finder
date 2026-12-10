@@ -4,6 +4,7 @@ import {
   deleteMedia,
   deleteSelfTape,
   getSelfTape,
+  getSelfTapeApplicationIds,
   getUserMedia,
   putSelfTape,
 } from '../../services/media.services.js';
@@ -33,6 +34,12 @@ async function httpGetSelfTape(req: Request, res: Response) {
   res.status(200).json(await getSelfTape(String(req.params.applicationId), req.user));
 }
 
+async function httpGetSelfTapeIds(req: Request, res: Response) {
+  res
+    .status(200)
+    .json(await getSelfTapeApplicationIds(String(req.params.auditionPostId), req.user));
+}
+
 async function httpPutSelfTape(req: Request, res: Response) {
   res
     .status(200)
@@ -57,6 +64,7 @@ export {
   httpPostVoiceSample,
   httpDeleteMedia,
   httpGetSelfTape,
+  httpGetSelfTapeIds,
   httpPutSelfTape,
   httpDeleteSelfTape,
 };

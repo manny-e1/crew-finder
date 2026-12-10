@@ -19,6 +19,7 @@ export interface PublicAuditionPostDto {
   isAcceptingApplication: boolean;
   applicationCount: number;
   createdAt: string;
+  project?: { _id: string; title: string };
   author: PublicAuthorDto;
 }
 

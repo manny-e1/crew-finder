@@ -9,6 +9,7 @@ function PipelineColumn({
   applications,
   canDrop,
   errors,
+  tapeIds,
   movingId,
   onDrop,
   onOpen,
@@ -20,6 +21,7 @@ function PipelineColumn({
   applications: IApplication[];
   canDrop: boolean;
   errors: Record<string, string>;
+  tapeIds: Set<string>;
   movingId?: string;
   onDrop: (applicationId: string, status: ApplicationStatus) => void;
   onOpen: (application: IApplication) => void;
@@ -60,6 +62,7 @@ function PipelineColumn({
           <PipelineCard
             application={application}
             error={errors[application._id]}
+            hasSelfTape={tapeIds.has(application._id)}
             isMoving={movingId === application._id}
             key={application._id}
             onDragEnd={onDragEnd}

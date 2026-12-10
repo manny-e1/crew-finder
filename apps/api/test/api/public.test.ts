@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../../src/app.js';
+import ProjectModel from '../../src/models/project.mongoose.js';
 import { clearDatabase, makeAudition, makeUser } from '../fixtures.js';
 
 beforeEach(clearDatabase);
@@ -68,4 +69,17 @@ test('malformed and unknown ids give 404', async () => {
   await request(app).get('/public/auditionposts/not-an-id').expect(404);
   await request(app).get('/public/auditionposts/0123456789abcdef01234567').expect(404);
   await request(app).get('/public/talents/0123456789abcdef01234567').expect(404);
+});
+
+test('a public audition post includes its project title only when it has one', async () => {
+  const { id } = await makeUser({ role: 'PRO_DIRECTOR', talent: 'DIRECTOR' });
+  const project = await ProjectModel.create({ owner: id, title: 'Night Train', type: 'FILM' });
+  const inProject = await makeAudition(id, { project: project._id });
+  const standalone = await makeAudition(id);
+
+  const withProject = await request(app).get(`/public/auditionposts/${inProject._id}`).expect(200);
+  expect(withProject.body.project).toEqual({ _id: project._id.toString(), title: 'Night Train' });
+
+  const without = await request(app).get(`/public/auditionposts/${standalone._id}`).expect(200);
+  expect(without.body.project).toBeUndefined();
 });

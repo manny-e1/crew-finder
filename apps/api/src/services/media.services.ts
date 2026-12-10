@@ -131,6 +131,23 @@ export async function getSelfTape(applicationId: string, actor: Actor) {
   return toDto(tape);
 }
 
+export async function getSelfTapeApplicationIds(auditionPostId: string, actor: Actor) {
+  assertId(auditionPostId, 'audition post id');
+  const post = await AuditionPostModel.findById(auditionPostId, { author: 1 });
+  if (!post) throw new ErrorResponse('Audition post not found', 404);
+  if (post.author.toString() !== actor._id.toString() && actor.role !== ROLE.ADMIN) {
+    throw new ErrorResponse('Not authorized to view these self-tapes', 403);
+  }
+  const applicationIds = (await ApplicationModel.distinct('_id', {
+    auditionPostId: post._id,
+  })) as mongoose.Types.ObjectId[];
+  const tapes = await MediaAssetModel.find({
+    kind: MEDIA_KIND.SELF_TAPE,
+    application: { $in: applicationIds },
+  });
+  return { applicationIds: tapes.map((tape) => tape.application!.toString()) };
+}
+
 export async function putSelfTape(
   applicationId: string,
   actor: Actor,
