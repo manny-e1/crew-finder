@@ -7,6 +7,10 @@ import { ISignInParams, signInUser } from '../services/authService';
 import { CurrentUser, currentUserAtom } from '../atoms/localStorageAtoms';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+function safeReturnPath(from: unknown) {
+  return typeof from === 'string' && /^\/(?![/\\])/.test(from) ? from : '/';
+}
+
 function Login(): ReactElement {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,7 +29,7 @@ function Login(): ReactElement {
   >({ mutationFn: signInUser, onSuccess: (data) => {
       localStorage.setItem('currentUser', JSON.stringify(data));
       setCurrentUser(data);
-      navigate('/');
+      navigate(safeReturnPath(location.state?.from), { replace: true });
     } });
 
   const submitHandler = (e: MouseEvent<HTMLButtonElement>) => {
