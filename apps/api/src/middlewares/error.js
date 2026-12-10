@@ -28,9 +28,10 @@ function errorHandler(err, _, res, next) {
   const isDuplicateApplication =
     isDuplicate && err.keyPattern?.auditionPostId && err.keyPattern?.applicantId;
   const statusCode = err.statusCode || (isDuplicate ? 409 : err.name === 'MulterError' ? 400 : 500);
-  console.log(err);
   res.status(statusCode).json({
-    message: isDuplicate
+    message: statusCode >= 500
+      ? 'Internal server error'
+      : isDuplicate
       ? isDuplicateApplication
         ? 'You have already applied to this audition'
         : 'A record with these details already exists'
