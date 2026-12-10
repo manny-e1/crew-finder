@@ -75,7 +75,7 @@ export async function reviewVerificationRequest(id, adminId, body) {
   const reviewed = await VerificationRequestModel.findOneAndUpdate(
     { _id: id, status: 'pending' },
     { $set: update },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!reviewed) throw new ErrorResponse('This request has already been reviewed', 409);
 

@@ -95,7 +95,7 @@ export async function reviewFlag(id: string, adminId: string, body) {
   const reviewed = await PostFlagModel.findOneAndUpdate(
     { _id: id, status: 'open' },
     { $set: { status: decision, action, adminNote, reviewedBy: adminId, reviewedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!reviewed) throw new ErrorResponse('This flag has already been reviewed', 409);
 
