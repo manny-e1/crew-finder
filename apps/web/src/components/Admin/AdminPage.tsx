@@ -6,6 +6,8 @@ import AdminPostsList from './AdminPostsList';
 import { SideBar } from './AdminSideBar';
 import AdminUsersList from './AdminUsersList';
 import AdminReportsList from './AdminReportsList';
+import AdminVerificationsList from './AdminVerificationsList';
+import AdminFlaggedPostsList from './AdminFlaggedPostsList';
 import { AdminTab } from './AdminSideBar';
 
 function AdminPage() {
@@ -31,6 +33,12 @@ function AdminPage() {
         </AdminTab>
         <AdminTab label="Reports">
           <AdminReportsList />
+        </AdminTab>
+        <AdminTab label="Verifications">
+          <AdminVerificationsList />
+        </AdminTab>
+        <AdminTab label="Flagged posts">
+          <AdminFlaggedPostsList />
         </AdminTab>
       </SideBar>
     </div>
