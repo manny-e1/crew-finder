@@ -3,9 +3,14 @@ import { FormEvent, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { createApplication } from '../services/applicationService';
 import { AxiosError } from 'axios';
+import { uploadSelfTape, validateMediaFile } from '../services/mediaService';
 
 function Apply() {
   const [applicationLetter, setApplicationLetter] = useState('');
+  const [selfTape, setSelfTape] = useState<File | null>(null);
+  const [selfTapeError, setSelfTapeError] = useState<string | null>(null);
+  const [tapeProgress, setTapeProgress] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const { id } = useParams();
 
@@ -24,7 +29,21 @@ function Apply() {
       any
     >,
     { auditionPostId: string; applicationLetter: string }
-  >({ mutationFn: createApplication, onSuccess: async () => {
+  >({ mutationFn: createApplication, onSuccess: async (application) => {
+      if (selfTape) {
+        setTapeProgress(0);
+        try {
+          await uploadSelfTape(application._id, selfTape, setTapeProgress);
+        } catch {
+          setTapeProgress(null);
+          setNotice(
+            'Your application was sent, but the self-tape could not be uploaded. You can add it from My applications.'
+          );
+          return;
+        } finally {
+          setTapeProgress(null);
+        }
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['auditionPost', 'detail', id] }),
         queryClient.invalidateQueries({ queryKey: ['applications'] }),
@@ -35,6 +54,13 @@ function Apply() {
     } });
   const submitHandler = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (selfTape) {
+      const problem = validateMediaFile(selfTape, 'video');
+      if (problem) {
+        setSelfTapeError(problem);
+        return;
+      }
+    }
 
     mutate({
       auditionPostId: id!,
@@ -89,6 +115,39 @@ function Apply() {
                 {(error as import('axios').AxiosError<any>).response?.data!['message']}
               </p>
             )}
+          <div>
+            <label
+              htmlFor="selfTape"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Self-tape (optional)
+            </label>
+            <input
+              id="selfTape"
+              type="file"
+              accept=".mp4,.webm,.mov,video/*"
+              onChange={(e) => {
+                setSelfTape(e.target.files?.[0] ?? null);
+                setSelfTapeError(null);
+              }}
+            />
+            {selfTapeError && <p className="text-sm text-red-600">{selfTapeError}</p>}
+            {tapeProgress !== null && (
+              <p className="text-sm">Uploading self-tape {tapeProgress}%</p>
+            )}
+          </div>
+          {notice && (
+            <div className="text-sm text-amber-700">
+              <p>{notice}</p>
+              <button
+                type="button"
+                className="underline"
+                onClick={() => navigate(`/auditions/${id}`)}
+              >
+                Continue
+              </button>
+            </div>
+          )}
         </div>
         <div className="m-5 flex items-center justify-center">
           <button
@@ -100,9 +159,9 @@ function Apply() {
                                     focus:outline-none focus:ring-2 focus:ring-offset-2 
                                     text-md
                                     focus:ring-indigo-500"
-            disabled={isPending}
+            disabled={isPending || tapeProgress !== null || notice !== null}
           >
-            {isPending ? 'Loading...' : 'Apply'}
+            {isPending || tapeProgress !== null ? 'Loading...' : 'Apply'}
           </button>
         </div>
       </form>
