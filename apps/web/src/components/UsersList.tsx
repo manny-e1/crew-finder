@@ -1,8 +1,7 @@
-import { CheckBadgeIcon } from '@heroicons/react/24/solid';
 import { IUser } from '../services/userService';
-import { Verification } from '../enums/enums';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 import CatagoryButton from './CategoryButton';
+import VerifiedBadge from './trust/VerifiedBadge';
 
 function UsersList({ user }: { user: IUser }) {
   return (
@@ -20,11 +19,7 @@ function UsersList({ user }: { user: IUser }) {
               <p className="md:text-size-sm text-sm text-blue-400">
                 {user.fullName}
               </p>
-              {user.verification === Verification.FAMOUS ? (
-                <CheckBadgeIcon className="h-4 text-blue-500" />
-              ) : user.verification === Verification.ENDORSED ? (
-                <CheckBadgeIcon className="h-4 text-black" />
-              ) : null}
+              <VerifiedBadge verification={user.verification} />
             </div>
           </div>
           <div className="flex space-x-2">

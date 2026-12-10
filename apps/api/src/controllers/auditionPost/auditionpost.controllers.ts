@@ -16,6 +16,7 @@ import {
 import { ErrorResponse } from '../../utils/errorResponse.js';
 import { validationResult } from 'express-validator';
 import { GENDER, ROLE, TALENT } from '../../constants/enums.constants.js';
+import { emit } from '../../events.js';
 
 function parseEnumFilter(value, allowedValues, fieldName) {
   if (value === undefined) return undefined;
@@ -63,7 +64,12 @@ async function httpCreateAuditionPost(
     });
     throw new ErrorResponse(JSON.stringify(errorMessages), 400);
   }
-  return res.status(201).json(await createAuditionPost(req.body, req.user._id));
+  const auditionPost = await createAuditionPost(req.body, req.user._id);
+  await emit('auditionPost.created', {
+    auditionPostId: auditionPost._id.toString(),
+    authorId: req.user._id.toString(),
+  });
+  return res.status(201).json(auditionPost);
 }
 
 async function httpGetAuditionPosts(req, res) {
@@ -172,9 +178,12 @@ async function httpUpdateAuditionPost(
     Object.entries(req.body).filter(([key]) => allowedFields.includes(key))
   );
 
-  return res
-    .status(200)
-    .json(await updateAuditionPost(auditionpost.id, updates));
+  const result = await updateAuditionPost(auditionpost.id, updates);
+  await emit('auditionPost.updated', {
+    auditionPostId: auditionpost._id.toString(),
+    authorId: auditionpost.author._id.toString(),
+  });
+  return res.status(200).json(result);
 }
 
 async function httpDeleteAuditionPost(req, res) {
@@ -188,7 +197,12 @@ async function httpDeleteAuditionPost(req, res) {
   ) {
     throw new ErrorResponse("You're not authorized to do this", 403);
   }
-  return res.status(200).json(await deleteAuditionPost(req.params.id));
+  const deleted = await deleteAuditionPost(req.params.id);
+  await emit('auditionPost.deleted', {
+    auditionPostId: auditionExists._id.toString(),
+    authorId: auditionExists.author._id.toString(),
+  });
+  return res.status(200).json(deleted);
 }
 
 async function httpDeleteAuditionPosts(req, res) {

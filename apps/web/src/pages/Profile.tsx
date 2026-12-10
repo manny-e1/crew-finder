@@ -24,6 +24,11 @@ import { Role } from '../enums/enums';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 import { createConversation } from '../services/messagingService';
 import { reportUser } from '../services/reportService';
+import VerifiedBadge from '../components/trust/VerifiedBadge';
+import VerificationPanel from '../components/trust/VerificationPanel';
+import ProfileMedia from '../components/media/ProfileMedia';
+import ShareButton from '../components/sharing/ShareButton';
+import TelegramLinkPanel from '../components/sharing/TelegramLinkPanel';
 
 type EndorsementError = AxiosError<{ message: string } | any>;
 
@@ -233,7 +238,11 @@ function Profile() {
             )}
           </div>
           <div className="items-center pl-4  sm:pl-8">
-            <h1 className="text-2xl">{user?.fullName}</h1>
+            <div className="flex items-center space-x-2">
+              <h1 className="text-2xl">{user?.fullName}</h1>
+              <VerifiedBadge verification={user.verification} className="h-6" />
+              <ShareButton kind="talent" id={user._id} title={user.fullName} />
+            </div>
             <p className="flex items-center text-sm">
               <MapPinIcon className="h-4 pr-1 text-blue-600" />{' '}
               {user?.address?.region},{' '}
@@ -413,6 +422,9 @@ function Profile() {
             </p>
           )}
         </section>
+        <ProfileMedia userId={user._id} isOwner={user._id === currentUser?.id} />
+        <VerificationPanel userId={user._id} isOwner={user._id === currentUser?.id} />
+        {user._id === currentUser?.id && <TelegramLinkPanel />}
         <div className="flex justify-between border-b-2 py-3 px-5">
           <div className="">
             <h2 className="font-bold">Endorsements</h2>

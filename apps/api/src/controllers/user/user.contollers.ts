@@ -48,7 +48,7 @@ async function httpGetAllUsers(req, res) {
 async function httpGetUser(req, res) {
   const user = await getUser(
     { _id: req.params.id },
-    '_id fullName username role talent otherTalents gender address avatar bio links showcasePics showcaseVids certifications createdAt'
+    '_id fullName username role verification talent otherTalents gender address avatar bio links showcasePics showcaseVids certifications createdAt'
   );
   if (!user) throw new ErrorResponse('User does not exist', 404);
   res.status(200).json(user);

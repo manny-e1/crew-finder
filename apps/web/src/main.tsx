@@ -6,6 +6,11 @@ import Authenticated from './components/Authenticated';
 import Homepage from './pages/Homepage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AdminRole from './components/AdminRole';
+import pipelineRoutes from './routes/pipeline.routes';
+import sharingRoutes from './routes/sharing.routes';
+import mediaRoutes from './routes/media.routes';
+import trustRoutes from './routes/trust.routes';
+import projectsRoutes from './routes/projects.routes';
 
 const Apply = lazy(() => import('./pages/Apply'));
 const AuditionPostDetailPage = lazy(() => import('./pages/AuditionPostDetailPage'));
@@ -116,6 +121,11 @@ const router = (queryClient: QueryClient) =>
       path: '/reset-password/:token',
       element: <ResetPassword />,
     },
+    ...pipelineRoutes(queryClient),
+    ...sharingRoutes(queryClient),
+    ...mediaRoutes(queryClient),
+    ...trustRoutes(queryClient),
+    ...projectsRoutes(queryClient),
   ]);
 
 const root = ReactDOM.createRoot(element);

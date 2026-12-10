@@ -31,6 +31,7 @@ export enum Talent {
 export enum Verification {
   FAMOUS = 'FAMOUS',
   ENDORSED = 'ENDORSED',
+  VERIFIED = 'VERIFIED',
 }
 
 export enum Gender {

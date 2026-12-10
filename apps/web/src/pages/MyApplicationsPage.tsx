@@ -10,6 +10,7 @@ import {
   IApplication,
 } from '../services/applicationService';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
+import ApplicationSelfTape from '../components/media/ApplicationSelfTape';
 
 function MyApplicationsPage() {
   const [currentUser] = useAtom(currentUserAtom);
@@ -108,6 +109,7 @@ function MyApplicationsPage() {
               <p className="mt-3 text-sm text-gray-700 line-clamp-3">
                 {application.applicationLetter}
               </p>
+              <ApplicationSelfTape applicationId={application._id} canUpload />
               {application.statusHistory?.length ? (
                 <ol className="mt-4 space-y-2 border-l border-gray-200 pl-4">
                   {application.statusHistory.map((event, index) => (

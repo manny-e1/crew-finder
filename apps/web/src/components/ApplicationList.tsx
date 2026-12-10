@@ -1,4 +1,4 @@
-import { CheckBadgeIcon, MagnifyingGlassIcon } from '@heroicons/react/24/solid';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/solid';
 import { useQuery } from '@tanstack/react-query';
 
 import { useAtom } from 'jotai';
@@ -8,8 +8,9 @@ import {
   getApplicationsForAuditionPosts,
   IApplication,
 } from '../services/applicationService';
-import { Status, Verification } from '../enums/enums';
+import { Status } from '../enums/enums';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
+import VerifiedBadge from './trust/VerifiedBadge';
 
 function ApplicationList({ auditionPostId }: { auditionPostId: string }) {
   const {
@@ -92,16 +93,7 @@ function ApplicationCard({ application }: { application: IApplication }) {
         <div>
           <div className="flex space-x-2">
             <h4>{application?.applicantId?._id}</h4>
-            <CheckBadgeIcon
-              className={
-                application?.applicantId?.verification === Verification.FAMOUS
-                  ? 'h-4 text-blue-500'
-                  : application?.applicantId?.verification ===
-                    Verification.ENDORSED
-                  ? 'h-4 text-black'
-                  : 'hidden'
-              }
-            />
+            <VerifiedBadge verification={application?.applicantId?.verification} />
           </div>
           <p className="text-sm font-light line-clamp-1">
             {application?.applicationLetter}
