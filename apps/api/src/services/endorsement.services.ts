@@ -35,7 +35,10 @@ async function endorseUser(endorserId, endorseeId) {
   });
   if (endorsementCount.length > 5) {
     await UserModel.updateOne(
-      { _id: endorseeId },
+      {
+        _id: endorseeId,
+        $or: [{ verification: { $exists: false } }, { verification: null }],
+      },
       { verification: VERIFICATION.ENDORSED }
     );
   }
