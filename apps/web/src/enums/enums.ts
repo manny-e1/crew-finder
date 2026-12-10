@@ -40,8 +40,11 @@ export enum Gender {
 }
 
 export enum Status {
-  PENDING = 'PENDING',
-  APPROVED = 'APPROVED',
+  APPLIED = 'APPLIED',
+  SHORTLISTED = 'SHORTLISTED',
+  CALLBACK = 'CALLBACK',
+  OFFERED = 'OFFERED',
+  BOOKED = 'BOOKED',
   REJECTED = 'REJECTED',
 }
 
