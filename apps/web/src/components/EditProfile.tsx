@@ -102,6 +102,7 @@ function EditProfile({
             className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
             id="fullName"
             maxLength={100}
+            minLength={3}
             required
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
