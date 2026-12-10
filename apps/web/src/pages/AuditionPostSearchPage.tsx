@@ -14,18 +14,18 @@ function AuditionPostSearchPage() {
   const sort = searchParams.get('sort') ?? 'newest';
 
   const {
-    isLoading,
+    isPending,
     data: auditionPosts,
     error,
-  } = useQuery<IAuditionPostPage, AxiosError<{ message: string }>>(
-    ['searchAudition', query],
-    () => getAuditionPosts(query ? `?${query}` : '')
-  );
+  } = useQuery({
+    queryKey: ['searchAudition', query],
+    queryFn: () => getAuditionPosts(query ? `?${query}` : '')
+  });
 
-  if (isLoading) return <p className="flex justify-center">Loading...</p>;
+  if (isPending) return <p className="flex justify-center">Loading...</p>;
   if (error)
     return (
-      <p className="flex justify-center">{error.response?.data['message']}</p>
+      <p className="flex justify-center">{(error as import('axios').AxiosError<any>).response?.data['message']}</p>
     );
   if (!auditionPosts || auditionPosts.items.length === 0) {
     return <p className="py-8 text-center">No auditions match this search.</p>;

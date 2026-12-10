@@ -39,7 +39,7 @@ function Signup() {
   const [talent, setTalent] = useState<Talent>();
 
   const {
-    isLoading,
+    isPending,
     error,
     mutate,
   }: UseMutationResult<
@@ -50,11 +50,9 @@ function Signup() {
     any,
     AxiosError<{ message: signupErrorResponse | string }, any>,
     ISignUpParams
-  >(signUpUser, {
-    onSuccess: (_) => {
+  >({ mutationFn: signUpUser, onSuccess: (_) => {
       navigate('/login');
-    },
-  });
+    } });
 
   const submitHandler = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -264,7 +262,7 @@ function Signup() {
                 <CountryDropdown
                   valueType="short"
                   whitelist={['ET']}
-                  classes='focus:border-gray-500" block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:bg-white focus:outline-none'
+                  className='focus:border-gray-500" block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:bg-white focus:outline-none'
                   value={country}
                   disabled={false}
                   onChange={(val) => setCountry(val)}
@@ -281,7 +279,7 @@ function Signup() {
                   <RegionDropdown
                     disableWhenEmpty={false}
                     countryValueType="short"
-                    classes='focus:border-gray-500" block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:bg-white focus:outline-none'
+                    className='focus:border-gray-500" block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:bg-white focus:outline-none'
                     country={country}
                     value={region}
                     onChange={(val) => setRegion(val)}
@@ -486,7 +484,7 @@ function Signup() {
                                     focus:ring-offset-2"
                 onClick={submitHandler}
               >
-                {isLoading ? '...' : 'Sign up'}
+                {isPending ? '...' : 'Sign up'}
               </button>
             </div>
           </form>

@@ -1,9 +1,9 @@
 import {
   useState,
   useEffect,
-  ReactNode,
-  ComponentProps,
   MouseEvent,
+  ReactElement,
+  ReactNode,
 } from 'react';
 import { slugify } from '../util/slugify';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -12,7 +12,7 @@ function Tabs({
   children,
   initialTab,
 }: {
-  children: JSX.Element[];
+  children: ReactElement<{ label: string; children: ReactNode }>[];
   initialTab: string | null;
 }) {
   const [activeTab, setActiveTab] = useState<string>(children[0].props.label);

@@ -12,13 +12,13 @@ function RecentPostsPage() {
   const queryString = searchParams.toString();
   const query = queryString ? `?${queryString}` : '';
 
-  const { isLoading, error, data } = useQuery<IAuditionPostPage, Error>(
-    ['auditionPosts', query],
-    () => getAuditionPosts(query),
-    { refetchOnWindowFocus: false }
-  );
+  const { isPending, error, data } = useQuery({
+    queryKey: ['auditionPosts', query],
+    queryFn: () => getAuditionPosts(query),
+    refetchOnWindowFocus: false
+  });
 
-  if (isLoading) return <p className="py-8 text-center">Loading auditions...</p>;
+  if (isPending) return <p className="py-8 text-center">Loading auditions...</p>;
   if (error) return <p className="py-8 text-center">{error.message}</p>;
   if (!data || data.items.length === 0) {
     return <p className="py-8 text-center">No auditions match these filters.</p>;

@@ -3,7 +3,7 @@ A Node/Express REST API for the Crew Finder web application.
 
 ## Local setup
 
-Use Node.js and npm, then install the locked dependencies:
+Use Node.js `26.14.0` from the monorepo root `.nvmrc` and npm, then install the locked dependencies:
 
 ```sh
 npm ci
@@ -11,13 +11,20 @@ npm ci
 
 Copy `.env.example` to `.env` and set the database, signing, email, and Cloudinary values. Set `WEB_APP_URL` to the frontend origin; it controls email links and the browser origin allowed by CORS. The API uses bearer tokens and does not enable cookie credentials. The server listens on port `5000` by default; set `PORT` to override it.
 
-Start the API with:
+Compile the TypeScript source and start the API with:
+
+```sh
+npm run build
+npm start
+```
+
+For local development, start the API with:
 
 ```sh
 npm run dev
 ```
 
-Use `npm start` to run the server without the development file watcher. The API connects to `MONGO_DB_LOCAL` before it starts listening.
+The API connects to `MONGO_DB_LOCAL` before it starts listening. `npm run build` writes JavaScript output to `dist/`.
 
 Before deploying the application uniqueness index, check the existing `applications` collection for repeated `(auditionPostId, applicantId)` pairs and resolve any duplicates. The index prevents concurrent requests from creating duplicate applications.
 

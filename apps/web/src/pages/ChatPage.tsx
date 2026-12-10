@@ -18,11 +18,7 @@ function ChatPage() {
   const [text, setText] = useState('');
   const location = useLocation();
   const queryClient = useQueryClient();
-  const conversationsQuery = useQuery(
-    ['conversations', currentUser?.id],
-    getConversations,
-    { enabled: Boolean(currentUser?.id) }
-  );
+  const conversationsQuery = useQuery({ queryKey: ['conversations', currentUser?.id], queryFn: getConversations, enabled: Boolean(currentUser?.id) });
   useEffect(() => {
     const conversationId = (location.state as { conversationId?: string } | null)
       ?.conversationId;
@@ -31,25 +27,25 @@ function ChatPage() {
   const activeConversation = conversationsQuery.data?.find(
     (conversation) => conversation._id === activeConversationId
   );
-  const messagesQuery = useInfiniteQuery(
-    ['messages', activeConversationId],
-    ({ pageParam = 1 }) => getMessages(activeConversationId as string, pageParam),
-    {
-      enabled: Boolean(activeConversationId),
-      getNextPageParam: (lastPage) =>
-        lastPage.page < lastPage.pageCount ? lastPage.page + 1 : undefined,
-      onSuccess: () =>
-        queryClient.invalidateQueries({
-          queryKey: ['conversations', currentUser?.id],
-        }),
+  const messagesQuery = useInfiniteQuery({
+    queryKey: ['messages', activeConversationId],
+    queryFn: ({ pageParam = 1 }) => getMessages(activeConversationId as string, Number(pageParam)),
+    initialPageParam: 1,
+    enabled: Boolean(activeConversationId),
+    getNextPageParam: (lastPage) =>
+      lastPage.page < lastPage.pageCount ? lastPage.page + 1 : undefined,
+  });
+  useEffect(() => {
+    if (messagesQuery.isSuccess) {
+      queryClient.invalidateQueries({
+        queryKey: ['conversations', currentUser?.id],
+      });
     }
-  );
-  const sendMutation = useMutation(sendMessage, {
-    onSuccess: () => {
+  }, [currentUser?.id, messagesQuery.isSuccess, queryClient]);
+  const sendMutation = useMutation({ mutationFn: sendMessage, onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['messages', activeConversationId] });
       queryClient.invalidateQueries({ queryKey: ['conversations', currentUser?.id] });
-    },
-  });
+    } });
   const messages = messagesQuery.data?.pages
     .slice()
     .reverse()
@@ -58,7 +54,7 @@ function ChatPage() {
   const handleSend = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedText = text.trim();
-    if (!activeConversationId || !trimmedText || sendMutation.isLoading) return;
+    if (!activeConversationId || !trimmedText || sendMutation.isPending) return;
     await sendMutation.mutateAsync({ conversationId: activeConversationId, text: trimmedText });
     setText('');
   };
@@ -67,9 +63,9 @@ function ChatPage() {
     <main className="mx-auto mt-6 grid h-[calc(100vh-7rem)] max-w-6xl grid-cols-1 overflow-hidden rounded-lg bg-white shadow-sm md:grid-cols-[18rem_1fr]">
       <aside className="overflow-y-auto border-b border-gray-200 md:border-b-0 md:border-r">
         <h1 className="border-b px-4 py-4 text-lg font-semibold">Messages</h1>
-        {conversationsQuery.isLoading && <p className="p-4 text-sm text-gray-500">Loading conversations…</p>}
+        {conversationsQuery.isPending && <p className="p-4 text-sm text-gray-500">Loading conversations…</p>}
         {conversationsQuery.error && <p className="p-4 text-sm text-red-600">Could not load conversations.</p>}
-        {!conversationsQuery.isLoading && !conversationsQuery.data?.length && (
+        {!conversationsQuery.isPending && !conversationsQuery.data?.length && (
           <p className="p-4 text-sm text-gray-500">Your conversations will appear here.</p>
         )}
         <ul>
@@ -80,7 +76,7 @@ function ChatPage() {
                 onClick={() => setActiveConversationId(conversation._id)}
                 type="button"
               >
-                <Conversations conversation={conversation} currentUser={{ _id: currentUser?.id }} />
+                <Conversations conversation={conversation} currentUser={{ _id: currentUser?.id ?? '' }} />
               </button>
             </li>
           ))}
@@ -126,10 +122,10 @@ function ChatPage() {
               />
               <button
                 className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50"
-                disabled={!text.trim() || sendMutation.isLoading}
+                disabled={!text.trim() || sendMutation.isPending}
                 type="submit"
               >
-                {sendMutation.isLoading ? 'Sending…' : 'Send'}
+                {sendMutation.isPending ? 'Sending…' : 'Send'}
               </button>
             </form>
             {sendMutation.error && <p className="px-4 pb-3 text-sm text-red-600">Message could not be sent.</p>}

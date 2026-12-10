@@ -2,7 +2,7 @@ import { UserIcon, DocumentIcon } from '@heroicons/react/24/solid';
 import { useAtom } from 'jotai';
 import {
   ComponentProps,
-  ReactElement,
+  ComponentType,
   useState,
 } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,7 +18,7 @@ function SearchDropdownRow({
   type: string;
   description: string;
   onClick: string;
-  icon: (props: ComponentProps<'svg'>) => ReactElement;
+  icon: ComponentType<ComponentProps<'svg'>>;
 }) {
   return (
     <Link className="flex items-center gap-2 p-2 " to={onClick}>

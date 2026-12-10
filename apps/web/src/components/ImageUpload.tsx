@@ -16,16 +16,14 @@ function ImageUpload({
   const [preview, setPreview] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [_, setImageUploadVisibility] = useAtom(imageUploadVisibilityAtom);
-  const { mutate, isLoading, error } = useMutation<
+  const { mutate, isPending, error } = useMutation<
     IUser & { token?: string },
     AxiosError<{ message?: string }>,
     FormData
-  >(updateUser, {
-    onSuccess: (updatedUser) => {
+  >({ mutationFn: updateUser, onSuccess: (updatedUser) => {
       onSave(updatedUser);
       setImageUploadVisibility({ display: 'hidden' });
-    },
-  });
+    } });
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -92,10 +90,10 @@ function ImageUpload({
         <div className="flex justify-end border-b py-3 px-5">
           <button
             className="rounded-full bg-indigo-500 py-2 px-5 text-white disabled:opacity-50"
-            disabled={!file || isLoading}
+            disabled={!file || isPending}
             type="submit"
           >
-            {isLoading ? 'Saving...' : 'Save photo'}
+            {isPending ? 'Saving...' : 'Save photo'}
           </button>
         </div>
       </form>

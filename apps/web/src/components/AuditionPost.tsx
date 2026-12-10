@@ -28,31 +28,25 @@ function AuditionPost({
 }) {
   const navigate = useNavigate();
 
-  const { data: applications } = useQuery<IApplication[], Error>(
-    ['applications', auditionPost._id],
-    () => getApplicationsForAuditionPosts(auditionPost._id),
-    {
-      enabled: auditionPost._id !== undefined,
-    }
-  );
+  const { data: applications } = useQuery({
+    queryKey: ['applications', auditionPost._id],
+    queryFn: () => getApplicationsForAuditionPosts(auditionPost._id),
+    enabled: auditionPost._id !== undefined
+  });
 
-  const { data: checkResponse, refetch } = useQuery<CheckFavorite, Error>(
-    ['favorites', auditionPost._id],
-    () => checkFavorite(auditionPost._id),
-    {
-      enabled: auditionPost._id !== undefined,
-    }
-  );
+  const { data: checkResponse, refetch } = useQuery({
+    queryKey: ['favorites', auditionPost._id],
+    queryFn: () => checkFavorite(auditionPost._id),
+    enabled: auditionPost._id !== undefined
+  });
 
-  const { isLoading, mutate, error } = useMutation<
+  const { isPending, mutate, error } = useMutation<
     any,
     AxiosError<{ message: string }>,
     FavoriteParams
-  >(favoriteAuditionPost, {
-    onSuccess: (_) => {
+  >({ mutationFn: favoriteAuditionPost, onSuccess: (_) => {
       refetch();
-    },
-  });
+    } });
 
   const acceptedApplicationsCount = useMemo(
     () =>
@@ -223,7 +217,7 @@ function AuditionPost({
               className="flex h-11 w-11 items-center justify-center rounded-full border border-black sm:w-64 md:w-80 md:space-x-2 lg:w-full lg:py-3"
               onClick={favoriteHandler}
             >
-              {isLoading ? (
+              {isPending ? (
                 <p>Loading... </p>
               ) : (
                 <>
@@ -242,7 +236,7 @@ function AuditionPost({
             </button>
             {error && (
               <p className="text-sm text-red-500">
-                {error.response?.data['message']}
+                {(error as import('axios').AxiosError<any>).response?.data['message']}
               </p>
             )}
           </div>

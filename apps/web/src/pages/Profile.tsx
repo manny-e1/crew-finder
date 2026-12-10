@@ -53,57 +53,48 @@ function Profile() {
   );
 
   const {
-    isLoading,
+    isPending,
     data: user,
     error,
-  } = useQuery<IUser, EndorsementError>(['userDetail', id], () =>
-    getUserDetail(id ?? '')
-  );
+  } = useQuery({
+    queryKey: ['userDetail', id],
+
+    queryFn: () =>
+      getUserDetail(id ?? '')
+  });
   const {
-    isLoading: givenEndorsementsLoading,
+    isPending: givenEndorsementsLoading,
     data: givenEndorsements,
     error: givenEndorsementsError,
-  } = useQuery<IEndorsement[], EndorsementError>(
-    ['givenEndorsements', currentUser?.id],
-    getGivenEndorsements,
-    {
-      enabled:
-        currentUser?.role === Role.proDirector &&
-        user?._id !== currentUser?.id &&
-        user?.role !== Role.proDirector,
-    }
-  );
+  } = useQuery({ queryKey: ['givenEndorsements', currentUser?.id], queryFn: getGivenEndorsements, enabled:
+      currentUser?.role === Role.proDirector &&
+      user?._id !== currentUser?.id &&
+      user?.role !== Role.proDirector });
   const {
-    isLoading: receivedEndorsementsLoading,
+    isPending: receivedEndorsementsLoading,
     data: receivedEndorsements,
     error: receivedEndorsementsError,
-  } = useQuery<IEndorsement[], EndorsementError>(
-    ['receivedEndorsements', id],
-    () => getReceivedEndorsements(id ?? ''),
-    {
-      enabled: id != undefined && user?.role !== Role.proDirector,
-    }
-  );
+  } = useQuery({
+    queryKey: ['receivedEndorsements', id],
+    queryFn: () => getReceivedEndorsements(id ?? ''),
+    enabled: id != undefined && user?.role !== Role.proDirector
+  });
   const {
-    isLoading: endorseUserLoading,
+    isPending: endorseUserLoading,
     error: endorseUserError,
     mutate: createEndorsement,
-  } = useMutation<any, EndorsementError, { endorseeId: string }>(endorseUser, {
-    onSuccess: () => {
+  } = useMutation<any, EndorsementError, { endorseeId: string }>({ mutationFn: endorseUser, onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['givenEndorsements', currentUser?.id] });
       queryClient.invalidateQueries({ queryKey: ['receivedEndorsements', id] });
-    },
-  });
+    } });
   const {
-    isLoading: removeEndorsementLoading,
+    isPending: removeEndorsementLoading,
     error: removeEndorsementError,
     mutate: removeEndorsement,
-  } = useMutation<any, EndorsementError, string>(deleteEndorsement, {
-    onSuccess: () => {
+  } = useMutation<any, EndorsementError, string>({ mutationFn: deleteEndorsement, onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['givenEndorsements', currentUser?.id] });
       queryClient.invalidateQueries({ queryKey: ['receivedEndorsements', id] });
-    },
-  });
+    } });
 
   const canEndorse =
     currentUser?.role === Role.proDirector &&
@@ -176,31 +167,27 @@ function Profile() {
   const profileCompletion = Math.round(
     (completedProfileSections / profileSections.length) * 100
   );
-  const conversationMutation = useMutation(createConversation, {
-    onSuccess: (conversation) => {
+  const conversationMutation = useMutation({ mutationFn: createConversation, onSuccess: (conversation) => {
       queryClient.invalidateQueries({ queryKey: ['conversations', currentUser?.id] });
       navigate('/messages', { state: { conversationId: conversation._id } });
-    },
-  });
-  const reportMutation = useMutation(reportUser, {
-    onSuccess: () => {
+    } });
+  const reportMutation = useMutation({ mutationFn: reportUser, onSuccess: () => {
       setReportReason('');
       setIsReporting(false);
       setReportSubmitted(true);
-    },
-  });
+    } });
   const submitReport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!id) return;
     reportMutation.mutate({ reportedUser: id, reason: reportReason.trim() });
   };
 
-  if (isLoading)
+  if (isPending)
     return <div className="flex w-full justify-center">Loading...</div>;
   if (error)
     return (
       <p className="flex justify-center bg-red-500">
-        {error?.response?.data?.['message']}
+        {(error as import('axios').AxiosError<any>).response?.data?.['message'] || error.message}
       </p>
     );
   if (!user) return <p className="flex justify-center">Profile not found.</p>;
@@ -258,11 +245,11 @@ function Profile() {
           {user?._id !== currentUser?.id && (
             <button
               className="ml-auto rounded bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-              disabled={conversationMutation.isLoading}
+              disabled={conversationMutation.isPending}
               onClick={() => conversationMutation.mutate(user._id)}
               type="button"
             >
-              {conversationMutation.isLoading ? 'Opening…' : 'Message'}
+              {conversationMutation.isPending ? 'Opening…' : 'Message'}
             </button>
           )}
         </div>{' '}
@@ -523,10 +510,10 @@ function Profile() {
                   )}
                   <button
                     className="rounded bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-                    disabled={reportReason.trim().length < 10 || reportMutation.isLoading}
+                    disabled={reportReason.trim().length < 10 || reportMutation.isPending}
                     type="submit"
                   >
-                    {reportMutation.isLoading ? 'Sending…' : 'Submit report'}
+                    {reportMutation.isPending ? 'Sending…' : 'Submit report'}
                   </button>
                 </form>
               )}

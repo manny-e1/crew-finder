@@ -12,7 +12,7 @@ function Apply() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { isLoading, error, mutate } = useMutation<
+  const { isPending, error, mutate } = useMutation<
     any,
     AxiosError<
       | {
@@ -24,8 +24,7 @@ function Apply() {
       any
     >,
     { auditionPostId: string; applicationLetter: string }
-  >(createApplication, {
-    onSuccess: async () => {
+  >({ mutationFn: createApplication, onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['auditionPost', 'detail', id] }),
         queryClient.invalidateQueries({ queryKey: ['applications'] }),
@@ -33,8 +32,7 @@ function Apply() {
         queryClient.invalidateQueries({ queryKey: ['auditionPosts'] }),
       ]);
       navigate(`/auditions/${id}`);
-    },
-  });
+    } });
   const submitHandler = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -73,22 +71,22 @@ function Apply() {
               onChange={(e) => setApplicationLetter(e.target.value)}
             />
           </div>
-          {error && error.response?.data!['message']!['applicationLetter'] && (
+          {error && (error as import('axios').AxiosError<any>).response?.data!['message']!['applicationLetter'] && (
             <p className="text-sm text-red-600">
-              {error?.response.data!['message']!['applicationLetter']}
+              {(error as import('axios').AxiosError<any>).response?.data!['message']!['applicationLetter']}
             </p>
           )}
-          {error && error.response?.data!['message']!['auditionPostId'] && (
+          {error && (error as import('axios').AxiosError<any>).response?.data!['message']!['auditionPostId'] && (
             <p className="text-sm text-red-600">
-              {error?.response.data!['message']!['auditionPostId']}
+              {(error as import('axios').AxiosError<any>).response?.data!['message']!['auditionPostId']}
             </p>
           )}
           {error &&
-            error.response?.data &&
-            !error.response?.data!['message']!['applicationLetter'] &&
-            !error.response?.data!['message']!['auditionPostId'] && (
+            (error as import('axios').AxiosError<any>).response?.data &&
+            !(error as import('axios').AxiosError<any>).response?.data!['message']!['applicationLetter'] &&
+            !(error as import('axios').AxiosError<any>).response?.data!['message']!['auditionPostId'] && (
               <p className="text-sm text-red-600">
-                {error?.response.data!['message']}
+                {(error as import('axios').AxiosError<any>).response?.data!['message']}
               </p>
             )}
         </div>
@@ -102,9 +100,9 @@ function Apply() {
                                     focus:outline-none focus:ring-2 focus:ring-offset-2 
                                     text-md
                                     focus:ring-indigo-500"
-            disabled={isLoading}
+            disabled={isPending}
           >
-            {isLoading ? 'Loading...' : 'Apply'}
+            {isPending ? 'Loading...' : 'Apply'}
           </button>
         </div>
       </form>

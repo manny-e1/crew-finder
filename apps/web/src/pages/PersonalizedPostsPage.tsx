@@ -39,7 +39,7 @@ function PersonalizedPostsPage() {
   const loaderData = useLoaderData() as Awaited<
     ReturnType<ReturnType<typeof loader>>
   >;
-  const { data, isLoading, error } = useQuery<IAuditionPost[], Error>({
+  const { data, isPending, error } = useQuery<IAuditionPost[], Error>({
     ...personalizedAuditionPostQuery(),
     initialData: loaderData.posts,
     enabled: !loaderData.error,
@@ -48,7 +48,7 @@ function PersonalizedPostsPage() {
   if (loaderData.error) {
     return <p className="py-8 text-center text-red-600">{loaderData.error}</p>;
   }
-  if (isLoading)
+  if (isPending)
     return <p className="py-8 text-center">Loading auditions...</p>;
   if (error)
     return <p className="py-8 text-center text-red-600">{error.message}</p>;
