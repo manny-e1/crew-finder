@@ -1,32 +1,29 @@
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import Authenticated from './components/Authenticated';
-import Apply from './pages/Apply';
-import AuditionPostDetailPage, {
-  loader as auditionPostDetailLoader,
-} from './pages/AuditionPostDetailPage';
 import Homepage from './pages/Homepage';
-import Login from './pages/Login';
-import Profile from './pages/Profile';
-import Signup from './pages/Signup';
-import UserSearchPage from './pages/UserSearchPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import TitleAndDescriptionPage from './pages/TitleAndDescriptionPage';
-import TalentsPage from './pages/TalentsPage';
-import OthersPage from './pages/OthersPage';
-import AuditionPostSearchPage from './pages/AuditionPostSearchPage';
-import RecentPostsPage from './pages/RecentPostsPage';
-import PersonalizedPostsPage, {
-  loader as personalizedPostsPageLoader,
-} from './pages/PersonalizedPostsPage';
-import ConfirmEmail from './pages/ConfirmEmail';
-import ResetPassword from './pages/ResetPassword';
-import MyApplicationsPage from './pages/MyApplicationsPage';
-import ChatPage from './pages/ChatPage';
-import AdminPage from './components/Admin/AdminPage';
 import AdminRole from './components/AdminRole';
+
+const Apply = lazy(() => import('./pages/Apply'));
+const AuditionPostDetailPage = lazy(() => import('./pages/AuditionPostDetailPage'));
+const Login = lazy(() => import('./pages/Login'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Signup = lazy(() => import('./pages/Signup'));
+const UserSearchPage = lazy(() => import('./pages/UserSearchPage'));
+const TitleAndDescriptionPage = lazy(() => import('./pages/TitleAndDescriptionPage'));
+const TalentsPage = lazy(() => import('./pages/TalentsPage'));
+const OthersPage = lazy(() => import('./pages/OthersPage'));
+const AuditionPostSearchPage = lazy(() => import('./pages/AuditionPostSearchPage'));
+const RecentPostsPage = lazy(() => import('./pages/RecentPostsPage'));
+const PersonalizedPostsPage = lazy(() => import('./pages/PersonalizedPostsPage'));
+const ConfirmEmail = lazy(() => import('./pages/ConfirmEmail'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const MyApplicationsPage = lazy(() => import('./pages/MyApplicationsPage'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
+const AdminPage = lazy(() => import('./components/Admin/AdminPage'));
 
 const element: HTMLElement = document.getElementById('root') as HTMLElement;
 
@@ -45,7 +42,10 @@ const router = (queryClient: QueryClient) =>
             },
             {
               path: '/for-you',
-              loader: personalizedPostsPageLoader(queryClient),
+              loader: async () => {
+                const { loader } = await import('./pages/PersonalizedPostsPage');
+                return loader(queryClient)();
+              },
               element: <PersonalizedPostsPage />,
             },
           ],
@@ -67,7 +67,10 @@ const router = (queryClient: QueryClient) =>
     {
       path: '/auditions/:id',
       element: <Authenticated Component={AuditionPostDetailPage} />,
-      loader: auditionPostDetailLoader(queryClient),
+      loader: async (args) => {
+        const { loader } = await import('./pages/AuditionPostDetailPage');
+        return loader(queryClient)(args);
+      },
     },
     {
       path: '/auditions/:id/apply',
@@ -121,7 +124,9 @@ const dataRouter = router(queryClient);
 root.render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={dataRouter} />
+      <Suspense fallback={<div role="status">Loading page…</div>}>
+        <RouterProvider router={dataRouter} />
+      </Suspense>
     </QueryClientProvider>
   </StrictMode>
 );
