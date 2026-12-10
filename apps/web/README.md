@@ -4,6 +4,8 @@ Crew Finder helps creative professionals discover audition opportunities, build 
 
 ## Run locally
 
+From the monorepo root, `npm run dev` starts the API and frontend together. `npm run typecheck` and `npm run build` coordinate both apps; the frontend can also be run independently with the steps below.
+
 Use Node.js `26.14.0` from the monorepo root `.nvmrc`, then install dependencies with Yarn from this directory:
 
 ```sh
