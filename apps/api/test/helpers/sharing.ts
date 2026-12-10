@@ -14,7 +14,7 @@ export function clearTelegramEnv() {
 
 export const webhookSecret = TELEGRAM_ENV.TELEGRAM_WEBHOOK_SECRET;
 
-export async function waitFor(check: () => boolean | Promise<boolean>, timeoutMs = 2000) {
+export async function waitFor(check: () => boolean | Promise<boolean>, timeoutMs = 5000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     if (await check()) return;

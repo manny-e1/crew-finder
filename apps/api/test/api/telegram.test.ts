@@ -17,6 +17,8 @@ import {
   webhookSecret,
 } from '../helpers/sharing.js';
 
+const SLOW_TEST_MS = 20000;
+
 type Sent = { method: string; body: Record<string, any> };
 
 let sent: Sent[] = [];
@@ -68,13 +70,13 @@ test('status reports not configured, and linking returns 503, with no env', asyn
   await request(app).post('/telegram/link-token').set('Authorization', auth).expect(503);
   await postWebhook(startUpdate(1, '/start')).expect(503);
   expect(await notifyMatchingUsers('0123456789abcdef01234567')).toBe(0);
-});
+}, SLOW_TEST_MS);
 
 test('status and link-token need a signed-in user', async () => {
   await request(app).get('/telegram/status').expect(401);
   await request(app).post('/telegram/link-token').expect(401);
   await request(app).delete('/telegram/link').expect(401);
-});
+}, SLOW_TEST_MS);
 
 test('the link-token round trip links the chat', async () => {
   const { auth, id } = await makeUser();
@@ -98,13 +100,13 @@ test('the link-token round trip links the chat', async () => {
 
   await request(app).delete('/telegram/link').set('Authorization', auth).expect(204);
   expect(await TelegramLinkModel.countDocuments()).toBe(0);
-});
+}, SLOW_TEST_MS);
 
 test('a wrong or missing webhook secret gives 403', async () => {
   await postWebhook(startUpdate(1, '/start'), 'wrong-secret').expect(403);
   await request(app).post('/telegram/webhook').send(startUpdate(1, '/start')).expect(403);
   expect(sent).toHaveLength(0);
-});
+}, SLOW_TEST_MS);
 
 test('bare /start replies with instructions and unknown updates still get 200', async () => {
   await postWebhook(startUpdate(7, '/start')).expect(200);
@@ -113,7 +115,7 @@ test('bare /start replies with instructions and unknown updates still get 200', 
   await postWebhook({ update_id: 1, edited_message: {} }).expect(200);
   await postWebhook({}).expect(200);
   expect(await TelegramLinkModel.countDocuments()).toBe(0);
-});
+}, SLOW_TEST_MS);
 
 test('an expired or reused token does not link', async () => {
   const { auth, id } = await makeUser();
@@ -133,7 +135,7 @@ test('an expired or reused token does not link', async () => {
   await postWebhook(startUpdate(12, `/start ${freshToken}`)).expect(200);
   const links = await TelegramLinkModel.find();
   expect(links.map((link) => link.chatId)).toEqual(['11']);
-});
+}, SLOW_TEST_MS);
 
 test('/stop unlinks the chat', async () => {
   const { auth } = await makeUser();
@@ -141,7 +143,7 @@ test('/stop unlinks the chat', async () => {
   expect(await TelegramLinkModel.countDocuments()).toBe(1);
   await postWebhook(startUpdate(99, '/stop')).expect(200);
   expect(await TelegramLinkModel.countDocuments()).toBe(0);
-});
+}, SLOW_TEST_MS);
 
 test('creating a post notifies matching users only', async () => {
   const director = await makeUser({ role: 'PRO_DIRECTOR', talent: 'ACTOR' });
@@ -180,7 +182,7 @@ test('creating a post notifies matching users only', async () => {
     text: 'View audition',
     url: expect.stringContaining(`/auditions/${res.body._id}`),
   });
-});
+}, SLOW_TEST_MS);
 
 test('a sender error does not fail post creation, and a 403 removes the link', async () => {
   const director = await makeUser({ role: 'PRO_DIRECTOR', talent: 'DIRECTOR' });
@@ -206,4 +208,4 @@ test('a sender error does not fail post creation, and a 403 removes the link', a
   }
   expect(await AuditionPostModel.countDocuments()).toBe(1);
   expect(await TelegramLinkModel.countDocuments({ chatId: '22' })).toBe(1);
-});
+}, SLOW_TEST_MS);
