@@ -24,6 +24,20 @@ export type Talent =
 export type Gender = 'MALE' | 'FEMALE';
 export type Verification = 'FAMOUS' | 'ENDORSED';
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ReportDecision = 'pending' | 'dismissed' | 'actioned';
+export type ReportAction = 'none' | 'deactivate';
+
+export interface SuccessResponse {
+  message: string;
+}
+
+export interface PageDto<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  pageCount: number;
+}
 
 export interface SignInRequest {
   email: string;
@@ -98,6 +112,42 @@ export interface UpdateApplicationRequest {
   applicationStatus?: ApplicationStatus;
 }
 
+export interface CreateConversationRequest {
+  receiverId: string;
+}
+
+export interface CreatedConversationDto {
+  _id: string;
+}
+
+export interface CheckFavoriteResponse {
+  message: 'Found' | 'Not Found';
+}
+
+export interface SendMessageRequest {
+  conversationId: string;
+  text: string;
+}
+
+export interface ReportUserRequest {
+  reportedUser: string;
+  reason: string;
+}
+
+export interface ReviewReportRequest {
+  decision: Exclude<ReportDecision, 'pending'>;
+  action: ReportAction;
+  adminNote: string;
+}
+
+export interface EndorseUserRequest {
+  endorseeId: string;
+}
+
+export interface CreateFavoriteRequest {
+  auditionPostId: string;
+}
+
 export interface CreateAuditionPostRequest {
   title?: string;
   text?: string;
@@ -150,4 +200,59 @@ export interface ApplicationDto {
   applicationStatus: ApplicationStatus;
   statusHistory?: ApplicationStatusEventDto[];
   createdAt?: string;
+}
+
+export type ConversationParticipantDto = Pick<
+  UserDto,
+  '_id' | 'fullName' | 'avatar' | 'role'
+>;
+
+export interface ConversationDto {
+  _id: string;
+  senderId: ConversationParticipantDto;
+  receiverId: ConversationParticipantDto;
+  unreadCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MessageDto {
+  _id: string;
+  conversationId: string;
+  senderId: Pick<UserDto, '_id' | 'fullName' | 'role'>;
+  text: string;
+  createdAt: string;
+  readAt?: string | null;
+}
+
+export type MessagePageDto = PageDto<MessageDto>;
+
+export interface FavoriteDto {
+  _id: string;
+  auditionPost: AuditionPostDto;
+}
+
+export interface EndorsementDto {
+  _id: string;
+  endorser: string | Pick<UserDto, '_id' | 'fullName' | 'role' | 'verification'>;
+  endorsee: string | Pick<UserDto, '_id' | 'fullName' | 'role' | 'verification'>;
+}
+
+export interface ReportDto {
+  _id: string;
+  reporter: Pick<UserDto, '_id' | 'fullName' | 'role'>;
+  reportedUser: Pick<UserDto, '_id' | 'fullName' | 'role'> & { isActive?: boolean };
+  reason: string;
+  decision: ReportDecision;
+  action: ReportAction;
+  adminNote?: string;
+  reviewedBy?: Pick<UserDto, '_id' | 'fullName' | 'role'>;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface ReportRecordDto extends Omit<ReportDto, 'reporter' | 'reportedUser' | 'reviewedBy'> {
+  reporter: string;
+  reportedUser: string;
+  reviewedBy?: string;
 }

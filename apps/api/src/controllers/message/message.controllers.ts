@@ -1,10 +1,15 @@
+import type { SendMessageRequest } from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   retrieveMessages,
   sendMessage,
 } from '../../services/message.services.js';
 import { ErrorResponse } from '../../utils/errorResponse.js';
 
-async function httpSendMessage(req, res) {
+async function httpSendMessage(
+  req: Request<Record<string, string>, unknown, SendMessageRequest>,
+  res: Response
+) {
   const { conversationId, text } = req.body;
   res.status(201).json(await sendMessage({ conversationId, text }, req.user._id));
 }

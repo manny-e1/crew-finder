@@ -1,11 +1,9 @@
+import type { CheckFavoriteResponse, FavoriteDto } from '@crew-finder/contracts';
 import axios from '../axios';
-import { IAuditionPost } from './auditionPostService';
 
-export interface IFavorite {
-  auditionPost: IAuditionPost;
-}
+export type IFavorite = FavoriteDto;
 
-export type CheckFavorite = { message: 'Found' | 'Not Found' };
+export type CheckFavorite = CheckFavoriteResponse;
 export type FavoriteParams = {
   favorited: boolean;
   auditionPostId: string;

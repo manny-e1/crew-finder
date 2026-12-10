@@ -1,41 +1,28 @@
+import type {
+  CreateConversationRequest,
+  CreatedConversationDto,
+  ConversationDto,
+  MessageDto,
+  MessagePageDto,
+  SendMessageRequest,
+} from '@crew-finder/contracts';
 import axios from '../axios';
-import { IUser } from './userService';
 
-export interface IConversation {
-  _id: string;
-  senderId: IUser;
-  receiverId: IUser;
-  unreadCount: number;
-}
+export type IConversation = ConversationDto;
+export type IMessage = MessageDto;
+export type IMessagePage = MessagePageDto;
 
-export interface IMessage {
-  _id: string;
-  conversationId: string;
-  senderId: IUser;
-  text: string;
-  createdAt: string;
-  readAt?: string | null;
-}
-
-export interface IMessagePage {
-  items: IMessage[];
-  total: number;
-  page: number;
-  limit: number;
-  pageCount: number;
-}
-
-export interface ICreatedConversation {
-  _id: string;
-}
+export type ICreatedConversation = CreatedConversationDto;
 
 export const getConversations = async (): Promise<IConversation[]> => {
   const response = await axios.get('/conversations');
   return response.data;
 };
 
-export const createConversation = async (receiverId: string): Promise<ICreatedConversation> => {
-  const response = await axios.post('/conversations', { receiverId });
+export const createConversation = async (
+  data: CreateConversationRequest
+): Promise<ICreatedConversation> => {
+  const response = await axios.post('/conversations', data);
   return response.data;
 };
 
@@ -49,10 +36,7 @@ export const getMessages = async (
   return response.data;
 };
 
-export const sendMessage = async (message: {
-  conversationId: string;
-  text: string;
-}): Promise<IMessage> => {
+export const sendMessage = async (message: SendMessageRequest): Promise<IMessage> => {
   const response = await axios.post('/messages', message);
   return response.data;
 };

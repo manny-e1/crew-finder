@@ -246,7 +246,7 @@ function Profile() {
             <button
               className="ml-auto rounded bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-50"
               disabled={conversationMutation.isPending}
-              onClick={() => conversationMutation.mutate(user._id)}
+              onClick={() => conversationMutation.mutate({ receiverId: user._id })}
               type="button"
             >
               {conversationMutation.isPending ? 'Opening…' : 'Message'}
