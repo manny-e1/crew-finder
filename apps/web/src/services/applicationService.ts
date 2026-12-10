@@ -1,31 +1,13 @@
 import { AxiosResponse } from 'axios';
+import type {
+  ApplicationDto,
+  CreateApplicationRequest,
+  UpdateApplicationRequest,
+} from '@crew-finder/contracts';
 import axios from '../axios';
-import { Gender, Status, Talent } from '../enums/enums';
-import { IAuditionPost } from './auditionPostService';
-import { IUser } from './userService';
 
-// interface IAuditionPostId {
-//   _id: string;
-//   author: IUser;
-// }
-
-export interface IApplication {
-  _id: string;
-  auditionPostId: IAuditionPost;
-  applicantId: IUser;
-  applicationLetter: string;
-  applicationStatus: Status;
-  statusHistory?: {
-    status: Status;
-    changedAt: string;
-    changedBy?: Pick<IUser, '_id' | 'fullName' | 'role'>;
-  }[];
-  createdAt?: string;
-}
-export interface ICreateApplicationParams {
-  auditionPostId: string;
-  applicationLetter: string;
-}
+export type IApplication = ApplicationDto;
+export type ICreateApplicationParams = CreateApplicationRequest;
 
 export const getApplicationsForAuditionPosts = async (
   auditionPostId: string
@@ -45,16 +27,18 @@ export const getAllApplications = async (): Promise<IApplication[]> => {
   return res.data;
 };
 
-export const createApplication = async (data: {}): Promise<any> => {
+export const createApplication = async (
+  data: ICreateApplicationParams
+): Promise<IApplication> => {
   const res = await axios.post('/applications', data);
   return res.data;
 };
 
-export const updateApplication = async (data: {
-  id: string;
-  applicationStatus: Status;
-}): Promise<any> => {
+export const updateApplication = async (
+  data: { id: string } & UpdateApplicationRequest
+): Promise<any> => {
   const res = await axios.put(`/applications/${data.id}`, {
+    applicationLetter: data.applicationLetter,
     applicationStatus: data.applicationStatus,
   });
   return res.data;

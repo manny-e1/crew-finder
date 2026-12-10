@@ -1,3 +1,8 @@
+import type {
+  CreateApplicationRequest,
+  UpdateApplicationRequest,
+} from '@crew-finder/contracts';
+import type { Request, Response } from 'express';
 import {
   createApplication,
   deleteApplication,
@@ -29,7 +34,10 @@ function canChangeStatus(currentStatus, nextStatus) {
   return nextStatus === STATUS.PENDING;
 }
 
-async function httpCreateApplication(req, res) {
+async function httpCreateApplication(
+  req: Request<Record<string, string>, unknown, CreateApplicationRequest>,
+  res: Response
+) {
   let errorMessages = {};
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -90,7 +98,10 @@ async function httpGetApplication(req, res) {
   return res.status(200).json(application);
 }
 
-async function httpUpdateApplication(req, res) {
+async function httpUpdateApplication(
+  req: Request<Record<string, string>, unknown, UpdateApplicationRequest>,
+  res: Response
+) {
   const application = await getApplication({ _id: req.params.id });
   if (!application) {
     throw new ErrorResponse('Application does not exist', 404);

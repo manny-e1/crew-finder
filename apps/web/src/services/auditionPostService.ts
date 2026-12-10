@@ -1,23 +1,12 @@
 import { AxiosResponse } from 'axios';
+import type {
+  AuditionPostDto,
+  CreateAuditionPostRequest,
+  UpdateAuditionPostRequest,
+} from '@crew-finder/contracts';
 import axios from '../axios';
-import { Gender, Language, Talent } from '../enums/enums';
-import { IUser } from './userService';
 
-export interface IAuditionPost {
-  _id: string;
-  author: IUser;
-  title: string;
-  text: string;
-  talents: Talent[];
-  applicationCount: number;
-  ageRange: { min: number; max: number };
-  languages: string[];
-  gender: Gender[];
-  region: string;
-  endorsementCount: number;
-  isAcceptingApplication: boolean;
-  createdAt: Date;
-}
+export type IAuditionPost = AuditionPostDto;
 
 export interface IAuditionPostPage {
   items: IAuditionPost[];
@@ -27,16 +16,7 @@ export interface IAuditionPostPage {
   pageCount: number;
 }
 
-export interface ICreateAuditionPostParams {
-  title?: string;
-  text?: string;
-  talents?: Talent[];
-  ageRange?: { min: number; max: number };
-  languages?: string[];
-  gender?: Gender[];
-  region?: string;
-  endorsementCount?: number;
-}
+export type ICreateAuditionPostParams = CreateAuditionPostRequest;
 
 export const getAuditionPosts = async (
   query?: string
@@ -86,7 +66,7 @@ export const deleteAuditionPost = async (id: string): Promise<any> => {
 };
 
 export const updateAuditionPost = async (
-  params: ICreateAuditionPostParams,
+  params: UpdateAuditionPostRequest,
   id: string
 ): Promise<any> => {
   let res: AxiosResponse = await axios.put(`/auditionPosts/${id}`, params);

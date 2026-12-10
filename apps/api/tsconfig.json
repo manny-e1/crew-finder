@@ -7,6 +7,9 @@
     "outDir": "dist",
     "strict": true,
     "noImplicitAny": false,
+    "paths": {
+      "@crew-finder/contracts": ["../../packages/contracts/index.d.ts"]
+    },
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,

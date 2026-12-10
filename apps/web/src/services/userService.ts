@@ -1,46 +1,11 @@
-import { Role, Talent, Verification } from '../enums/enums';
+import type {
+  UpdateUserRequest,
+  UserDto,
+} from '@crew-finder/contracts';
 import axios from '../axios';
-export interface IUser {
-  _id: string;
-  fullName?: string;
-  email?: string;
-  role: Role;
-  verification?: Verification;
-  talent?: Talent;
-  username?: string;
-  phoneNumber?: string;
-  otherTalents?: Talent[];
-  bio?: string;
-  links?: string[];
-  avatar?: string;
-  showcasePics?: string[];
-  showcaseVids?: string[];
-  certifications?: string[];
-  birthdate?: Date;
-  gender?: string;
-  address?: {
-    country: string;
-    region: string;
-  };
-}
 
-export type UserUpdateType = {
-  fullName?: string;
-  avatar?: string;
-  bio?: string;
-  gender?: string;
-  address?: {
-    country?: string;
-    region?: string;
-  };
-  talent?: Talent;
-
-  phoneNumber?: string;
-  otherTalents?: Talent[];
-  links?: string[];
-  showcaseVids?: string[];
-  certifications?: string[];
-};
+export type IUser = UserDto;
+export type UserUpdateType = UpdateUserRequest;
 
 export const getUserDetail = async (id: string): Promise<IUser> => {
   const res = await axios.get(`/users/${id}`);
