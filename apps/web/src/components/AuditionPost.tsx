@@ -18,6 +18,9 @@ import {
 } from '../services/favoriteService';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 import CategoryButton from './CategoryButton';
+import VerifiedBadge from './trust/VerifiedBadge';
+import ShareButton from './sharing/ShareButton';
+import PostProject from './projects/PostProject';
 
 function AuditionPost({
   auditionPost,
@@ -163,18 +166,31 @@ function AuditionPost({
             </p>
           </div>
         </div>
+        <ShareButton
+          kind="audition"
+          id={auditionPost._id}
+          title={auditionPost.title}
+        />
+        <PostProject
+          auditionPostId={auditionPost._id}
+          projectId={auditionPost.project}
+          isOwner={currentUser?.id === auditionPost?.author?._id}
+        />
         <div className="space-y-2 p-5 text-sm  lg:hidden">
           <h2 className="mb-2 text-sm font-medium sm:text-base">
             About the author
           </h2>
           <div className="flex cursor-pointer justify-between sm:justify-start sm:space-x-2 ">
             <p className="text-sm font-light sm:text-base">Name:</p>
-            <Link
-              to={`/profile/${auditionPost?.author?._id}`}
-              className="text-sm text-blue-500 sm:text-base"
-            >
-              {auditionPost.author?.fullName}
-            </Link>
+            <span className="flex items-center space-x-1">
+              <Link
+                to={`/profile/${auditionPost?.author?._id}`}
+                className="text-sm text-blue-500 sm:text-base"
+              >
+                {auditionPost.author?.fullName}
+              </Link>
+              <VerifiedBadge verification={auditionPost.author?.verification} />
+            </span>
           </div>
           <div className="flex justify-between sm:justify-start sm:space-x-2">
             <p className="text-sm font-light sm:text-base">posts' count:</p>
@@ -250,9 +266,12 @@ function AuditionPost({
               onClick={() => navigate(`/profile/${auditionPost?.author?._id}`)}
             >
               <p className="text-sm font-light sm:text-base">Name:</p>
-              <p className="text-sm sm:text-base">
-                {auditionPost.author?.fullName}
-              </p>
+              <span className="flex items-center space-x-1">
+                <p className="text-sm sm:text-base">
+                  {auditionPost.author?.fullName}
+                </p>
+                <VerifiedBadge verification={auditionPost.author?.verification} />
+              </span>
             </div>
             <div className="flex justify-between sm:justify-start sm:space-x-2">
               <p className="text-sm font-light sm:text-base">posts' count:</p>
