@@ -9,7 +9,8 @@ import {
   getAllApplications,
   IApplication,
 } from '../services/applicationService';
-import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
+import StatusBadge from '../components/pipeline/StatusBadge';
+import { statusLabel } from '../components/pipeline/pipeline';
 import ApplicationSelfTape from '../components/media/ApplicationSelfTape';
 
 function MyApplicationsPage() {
@@ -88,10 +89,10 @@ function MyApplicationsPage() {
                     {application.auditionPostId.title}
                   </Link>
                   <p className="mt-1 text-sm text-gray-600">
-                    Status: {capitalizeFirstLetter(application.applicationStatus)}
+                    Status: <StatusBadge status={application.applicationStatus} />
                   </p>
                 </div>
-                {application.applicationStatus === Status.PENDING && (
+                {application.applicationStatus === Status.APPLIED && (
                   <button
                     className="rounded border border-red-300 px-3 py-1 text-sm text-red-700 disabled:opacity-50"
                     disabled={isWithdrawing}
@@ -115,7 +116,7 @@ function MyApplicationsPage() {
                   {application.statusHistory.map((event, index) => (
                     <li className="text-sm text-gray-600" key={`${event.changedAt}-${index}`}>
                       <span className="font-medium text-gray-800">
-                        {capitalizeFirstLetter(event.status)}
+                        {statusLabel(event.status)}
                       </span>
                       <span> · {new Date(event.changedAt).toLocaleString()}</span>
                       {event.changedBy?.fullName && <span> · {event.changedBy.fullName}</span>}

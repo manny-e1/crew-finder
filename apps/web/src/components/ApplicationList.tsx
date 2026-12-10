@@ -8,9 +8,8 @@ import {
   getApplicationsForAuditionPosts,
   IApplication,
 } from '../services/applicationService';
-import { Status } from '../enums/enums';
-import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 import VerifiedBadge from './trust/VerifiedBadge';
+import StatusBadge from './pipeline/StatusBadge';
 
 function ApplicationList({ auditionPostId }: { auditionPostId: string }) {
   const {
@@ -106,17 +105,7 @@ function ApplicationCard({ application }: { application: IApplication }) {
           </button>
         </div>
       </div>
-      <p
-        className={
-          application.applicationStatus === Status.PENDING
-            ? 'ml-1 rounded-full border bg-yellow-500 px-5 py-1 text-white'
-            : application.applicationStatus === Status.APPROVED
-            ? 'rounded-full border bg-green-500 px-5 py-1 text-white'
-            : 'rounded-full border bg-red-500 px-5 py-1 text-white'
-        }
-      >
-        {capitalizeFirstLetter(application.applicationStatus)}
-      </p>
+      <StatusBadge className="ml-1" status={application.applicationStatus} />
     </div>
   );
 }

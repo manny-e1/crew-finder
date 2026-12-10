@@ -51,10 +51,17 @@ function AuditionPost({
       refetch();
     } });
 
-  const acceptedApplicationsCount = useMemo(
+  const shortlistedApplicationsCount = useMemo(
     () =>
       applications?.filter(
-        (application) => application.applicationStatus === Status.APPROVED
+        (application) => application.applicationStatus === Status.SHORTLISTED
+      ).length,
+    [applications]
+  );
+  const bookedApplicationsCount = useMemo(
+    () =>
+      applications?.filter(
+        (application) => application.applicationStatus === Status.BOOKED
       ).length,
     [applications]
   );
@@ -148,8 +155,12 @@ function AuditionPost({
             </p>
           </div>
           <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Interviewing:</p>
-            <p className="text-sm sm:text-base">{acceptedApplicationsCount}</p>
+            <p className="text-sm font-light sm:text-base">Shortlisted:</p>
+            <p className="text-sm sm:text-base">{shortlistedApplicationsCount}</p>
+          </div>
+          <div className="flex justify-between sm:justify-start sm:space-x-2">
+            <p className="text-sm font-light sm:text-base">Booked:</p>
+            <p className="text-sm sm:text-base">{bookedApplicationsCount}</p>
           </div>
           <div className="flex justify-between sm:justify-start sm:space-x-2">
             <p className="text-sm font-light sm:text-base">

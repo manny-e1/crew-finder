@@ -6,16 +6,18 @@ import {
 } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useAtom } from 'jotai';
-import { MouseEvent } from 'react';
+import type { ApplicationStatus } from '@crew-finder/contracts';
+import { FormEvent, MouseEvent, useState } from 'react';
 import { MoonLoader } from 'react-spinners';
 import { applicationVisibilityAtom } from '../atoms/changeElementVIsibilityAtoms';
 import {
   getApplicationById,
   IApplication,
-  updateApplication,
+  moveApplication,
 } from '../services/applicationService';
-import { Status } from '../enums/enums';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
+import StatusBadge from './pipeline/StatusBadge';
+import { allowedTargets, STATUS_LABELS, statusLabel } from './pipeline/pipeline';
 import VerifiedBadge from './trust/VerifiedBadge';
 import ApplicationSelfTape from './media/ApplicationSelfTape';
 
@@ -28,6 +30,8 @@ function ApplicationDetail({
 }) {
   // const [status, setStatus] = useState(application?.applicationStatus);
   const [_, setApplicationVisibility] = useAtom(applicationVisibilityAtom);
+  const [nextStatus, setNextStatus] = useState<ApplicationStatus | ''>('');
+  const [note, setNote] = useState('');
   const queryClient = useQueryClient();
   const {
     isPending,
@@ -43,10 +47,12 @@ function ApplicationDetail({
     error: updateError,
     mutate,
   } = useMutation<
-    unknown,
+    IApplication,
     AxiosError<{ message: string }, any>,
-    { id: string; applicationStatus: Status }
-  >({ mutationFn: updateApplication, onSuccess: async () => {
+    { id: string; status: ApplicationStatus; note?: string }
+  >({ mutationFn: moveApplication, onSuccess: async () => {
+      setNextStatus('');
+      setNote('');
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ['application', applicationId],
@@ -60,9 +66,10 @@ function ApplicationDetail({
     e.preventDefault();
     setApplicationVisibility({ display: 'hidden' });
   };
-  const submitHandler = (e: MouseEvent<HTMLButtonElement>, status: Status) => {
+  const submitHandler = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    mutate({ id: applicationId, applicationStatus: status });
+    if (!nextStatus) return;
+    mutate({ id: applicationId, status: nextStatus, note: note.trim() || undefined });
   };
 
   return (
@@ -96,17 +103,7 @@ function ApplicationDetail({
             <ApplicationSelfTape applicationId={applicationId} canUpload={false} />
             <div className="my-2 flex items-center space-x-2">
               <p className="">Application Status:</p>
-              <p
-                className={
-                  application?.applicationStatus === Status.PENDING
-                    ? 'font-light  text-yellow-400'
-                    : application?.applicationStatus === Status.APPROVED
-                    ? 'font-light  text-green-500'
-                    : 'font-light  text-red-500'
-                }
-              >
-                {capitalizeFirstLetter(application?.applicationStatus!)}
-              </p>
+              <StatusBadge status={application.applicationStatus} />
             </div>
             {application?.statusHistory?.length ? (
               <div className="my-4">
@@ -115,10 +112,11 @@ function ApplicationDetail({
                   {application.statusHistory.map((event, index) => (
                     <li className="text-sm text-gray-700" key={`${event.changedAt}-${index}`}>
                       <span className="font-medium">
-                        {capitalizeFirstLetter(event.status)}
+                        {statusLabel(event.status)}
                       </span>
                       <span> · {new Date(event.changedAt).toLocaleString()}</span>
                       {event.changedBy?.fullName && <span> · {event.changedBy.fullName}</span>}
+                      {event.note && <p className="text-gray-600 italic">{event.note}</p>}
                     </li>
                   ))}
                 </ol>
@@ -155,46 +153,45 @@ function ApplicationDetail({
               </div>
             </div>
             <div className="mt-3 md:mt-8">
-              {application?.applicationStatus === Status.PENDING ? (
-                <div className="flex justify-evenly">
-                  <button
-                    className="rounded-full bg-green-500 py-0.5 px-10 disabled:opacity-50"
+              <form className="space-y-2" onSubmit={submitHandler}>
+                <label className="block text-sm">
+                  Move to
+                  <select
+                    className="mt-1 block w-full rounded border-gray-300 py-1 text-sm"
                     disabled={isUpdating}
-                    type="button"
-                    onClick={(e) => {
-                      submitHandler(e, Status.APPROVED);
-                    }}
+                    onChange={(e) => setNextStatus(e.target.value as ApplicationStatus | '')}
+                    value={nextStatus}
                   >
-                    Accept
-                  </button>
+                    <option value="">Choose a stage</option>
+                    {allowedTargets(application.applicationStatus).map((status) => (
+                      <option key={status} value={status}>
+                        {STATUS_LABELS[status]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm">
+                  Note (optional)
+                  <textarea
+                    className="mt-1 block w-full rounded border-gray-300 text-sm"
+                    disabled={isUpdating}
+                    maxLength={500}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={2}
+                    value={note}
+                  />
+                </label>
+                <div className="flex items-center justify-end space-x-3">
                   {isUpdating && <p className="text-sm">Updating...</p>}
-
                   <button
-                    className="rounded-full bg-red-500 py-0.5 px-10 disabled:opacity-50"
-                    disabled={isUpdating}
-                    type="button"
-                    onClick={(e) => {
-                      submitHandler(e, Status.REJECTED);
-                    }}
+                    className="rounded-full bg-indigo-600 py-0.5 px-10 text-white disabled:opacity-50"
+                    disabled={isUpdating || !nextStatus}
+                    type="submit"
                   >
-                    Reject
+                    Move
                   </button>
                 </div>
-              ) : (
-                <div className="flex justify-evenly">
-                  <button
-                    className="rounded-full bg-yellow-400 py-0.5 px-10 disabled:opacity-50"
-                    disabled={isUpdating}
-                    type="button"
-                    onClick={(e) => {
-                      submitHandler(e, Status.PENDING);
-                    }}
-                  >
-                    Reopen review
-                  </button>
-                  {isUpdating && <p className="text-sm">Updating...</p>}
-                </div>
-              )}
+              </form>
               {updateError && (
                 <p className="text-sm text-red-500">
                   {updateError.response?.data!['message']}

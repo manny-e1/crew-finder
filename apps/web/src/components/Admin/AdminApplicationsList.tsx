@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteApplication, getAllApplications } from '../../services/applicationService';
-import { capitalizeFirstLetter } from '../../util/firstLetterCapitalizer';
+import { statusLabel } from '../pipeline/pipeline';
 
 function AdminApplicationsList() {
   const queryClient = useQueryClient();
@@ -50,7 +50,7 @@ function AdminApplicationsList() {
                 {application?.auditionPostId?.author?.fullName}
               </td>
               <td className="border-r px-3 py-1 text-size-sm">
-                {capitalizeFirstLetter(application?.applicationStatus)}
+                {statusLabel(application?.applicationStatus)}
               </td>
               <td className="border-r px-3 py-1 text-size-sm">
                 <button
