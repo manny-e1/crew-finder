@@ -27,6 +27,8 @@ type TelegramUpdate = {
   };
 };
 
+export const TELEGRAM_UNAVAILABLE = 'Telegram alerts are not set up on this server';
+
 const LINK_TOKEN_TTL_MS = 15 * 60 * 1000;
 const MAX_RECIPIENTS = 500;
 const SEND_TIMEOUT_MS = 5000;
@@ -67,7 +69,7 @@ export function isTelegramConfigured() {
 
 function assertConfigured() {
   if (!isTelegramConfigured()) {
-    throw new ErrorResponse('Telegram alerts are not available right now', 503);
+    throw new ErrorResponse(TELEGRAM_UNAVAILABLE, 503);
   }
 }
 

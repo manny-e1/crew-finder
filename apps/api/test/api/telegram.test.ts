@@ -67,7 +67,8 @@ test('status reports not configured, and linking returns 503, with no env', asyn
   const { auth } = await makeUser();
   const res = await request(app).get('/telegram/status').set('Authorization', auth).expect(200);
   expect(res.body).toEqual({ configured: false, linked: false });
-  await request(app).post('/telegram/link-token').set('Authorization', auth).expect(503);
+  const linkToken = await request(app).post('/telegram/link-token').set('Authorization', auth).expect(503);
+  expect(linkToken.body.message).toBe('Telegram alerts are not set up on this server');
   await postWebhook(startUpdate(1, '/start')).expect(503);
   expect(await notifyMatchingUsers('0123456789abcdef01234567')).toBe(0);
 }, SLOW_TEST_MS);

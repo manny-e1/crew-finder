@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
 import {
+  TELEGRAM_UNAVAILABLE,
   createLinkToken,
+  isTelegramConfigured,
   getTelegramStatus,
   handleTelegramUpdate,
   unlinkTelegram,
@@ -12,6 +14,7 @@ async function httpGetTelegramStatus(req: Request, res: Response) {
 }
 
 async function httpCreateTelegramLinkToken(req: Request, res: Response) {
+  if (!isTelegramConfigured()) return res.status(503).json({ message: TELEGRAM_UNAVAILABLE });
   return res.status(201).json(await createLinkToken(req.user._id.toString()));
 }
 
@@ -21,6 +24,7 @@ async function httpDeleteTelegramLink(req: Request, res: Response) {
 }
 
 async function httpTelegramWebhook(req: Request, res: Response) {
+  if (!isTelegramConfigured()) return res.status(503).json({ message: TELEGRAM_UNAVAILABLE });
   verifyWebhookSecret(req.get('X-Telegram-Bot-Api-Secret-Token'));
   try {
     await handleTelegramUpdate(req.body);
