@@ -19,7 +19,7 @@ const applicationSchema = new mongoose.Schema({
     }, 
     applicationStatus: {
         type: String,
-        default: STATUS.PENDING,
+        default: STATUS.APPLIED,
         enum: Object.values(STATUS),
     },
     statusHistory: [{
@@ -37,6 +37,10 @@ const applicationSchema = new mongoose.Schema({
             type: Date,
             default: Date.now,
         },
+        note: {
+            type: String,
+            maxlength: 500,
+        },
     }],
 }, {
     timestamps: true,
@@ -46,6 +50,8 @@ applicationSchema.index(
     { auditionPostId: 1, applicantId: 1 },
     { unique: true }
 );
+
+applicationSchema.index({ auditionPostId: 1, applicationStatus: 1 });
 
 const ApplicationModel = mongoose.model('Application', applicationSchema)
 
