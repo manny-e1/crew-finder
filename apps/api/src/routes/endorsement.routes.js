@@ -22,7 +22,11 @@ router
     errorCatcher(httpEndorseUser)
   )
   .get(errorCatcher(isAuthenticated), errorCatcher(httpGetAllEndorsements))
-  .delete(errorCatcher(httpDeleteEndorsements));
+  .delete(
+    errorCatcher(isAuthenticated),
+    errorCatcher(isAdmin),
+    errorCatcher(httpDeleteEndorsements)
+  );
 router
   .route('/given')
   .get(

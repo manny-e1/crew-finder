@@ -9,31 +9,36 @@ async function getUser(filter, projection = {}) {
 }
 
 async function getMatchingUsers(query) {
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return UserModel.find({
     $or: [
       {
-        talent: { $regex: query, $options: 'i' },
+        talent: { $regex: escapedQuery, $options: 'i' },
       },
       {
-        fullName: { $regex: query, $options: 'i' },
+        fullName: { $regex: escapedQuery, $options: 'i' },
       },
       {
-        username: { $regex: query, $options: 'i' },
+        username: { $regex: escapedQuery, $options: 'i' },
       },
       {
         otherTalents: {
-          $in: [new RegExp(query, 'i')],
+          $in: [new RegExp(escapedQuery, 'i')],
         },
       },
     ],
     role: {
       $in: [ROLE.APPLICANT, ROLE.PRO_DIRECTOR],
     },
-  }).select('-__v -password');
+  }).select(
+    '-__v -password -email -phoneNumber -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
+  );
 }
 
 async function getAllUsers() {
-  return UserModel.find().select('-__v -password');
+  return UserModel.find().select(
+    '-__v -password -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
+  );
 }
 
 async function deleteUser(id) {
@@ -45,8 +50,32 @@ async function deleteUser(id) {
   };
 }
 async function updateSelf(id, body) {
-  await UserModel.updateOne({ _id: id }, body);
-  const user = await UserModel.findById(id).select('-__v -password');
+  const allowedFields = [
+    'fullName',
+    'username',
+    'talent',
+    'otherTalents',
+    'bio',
+    'links',
+    'phoneNumber',
+    'address',
+    'birthdate',
+    'gender',
+    'avatar',
+    'showcasePics',
+    'showcaseVids',
+    'certifications',
+  ];
+  const safeFields = Object.fromEntries(
+    Object.entries(body).filter(([key]) => allowedFields.includes(key))
+  );
+  const user = await UserModel.findByIdAndUpdate(
+    id,
+    { $set: safeFields },
+    { new: true, runValidators: true }
+  ).select(
+    '-__v -password -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
+  );
   const token = await generateJWT(user._id);
   return {
     _id: user._id,
@@ -55,6 +84,11 @@ async function updateSelf(id, body) {
     role: user.role,
     isActive: user.isActive,
     verification: user.verification,
+    bio: user.bio,
+    links: user.links,
+    showcasePics: user.showcasePics,
+    showcaseVids: user.showcaseVids,
+    certifications: user.certifications,
     phoneNumber: user.phoneNumber,
     address: user.address,
     birthdate: user.birthdate,

@@ -7,13 +7,12 @@ import {
 } from '../../services/favorite.services.js';
 
 async function httpAddToFavorite(req, res) {
-  console.log('fav', req.body.auditionPostId);
   await addToFavorites(req.body.auditionPostId, req.user._id);
   res.status(201).json({ message: 'Success' });
 }
 
 async function httpGetFavorite(req, res) {
-  res.status(200).json(await getFavorite(req.params.id));
+  res.status(200).json(await getFavorite(req.params.id, req.user._id));
 }
 
 async function httpCheckFavorite(req, res) {

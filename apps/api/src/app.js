@@ -2,7 +2,6 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 
-import connectDatabase from './config/db.js';
 
 import userRoutes from './routes/user.route.js';
 import auditionPostRoutes from './routes/auditionpost.route.js';
@@ -16,8 +15,6 @@ import reportRoutes from './routes/report.route.js';
 import { errorHandler, notFound } from './middlewares/error.js';
 
 dotenv.config();
-
-connectDatabase();
 
 const app = express();
 

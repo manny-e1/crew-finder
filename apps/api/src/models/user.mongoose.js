@@ -76,8 +76,10 @@ const userSchema = mongoose.Schema(
     showcaseVids: [String],
     certifications: [String],
     phoneNumber: String,
-    token: String,
-    tokenExpiration: Date,
+    emailConfirmationTokenHash: String,
+    emailConfirmationTokenExpiresAt: Date,
+    passwordResetTokenHash: String,
+    passwordResetTokenExpiresAt: Date,
   },
   {
     timestamps: true,

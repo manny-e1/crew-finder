@@ -14,7 +14,7 @@ import {
   httpUpdateSelf,
   httpGetAllUsers,
 } from '../controllers/user/user.contollers.js';
-import { isAdmin, isDirectorOrProducer } from '../middlewares/elevatedRole.js';
+import { isAdmin } from '../middlewares/elevatedRole.js';
 import { errorCatcher } from '../middlewares/error.js';
 import { isAuthenticated } from '../middlewares/isAuthenticated..js';
 import upload from '../utils/uploadImage.js';
@@ -24,8 +24,12 @@ const router = Router();
 router
   .route('/')
   .post(validateUser, errorCatcher(httpCreateUser))
-  .get(isAuthenticated, errorCatcher(httpGetUsers))
-  .delete(errorCatcher(httpDeleteUsers));
+  .get(errorCatcher(isAuthenticated), errorCatcher(httpGetUsers))
+  .delete(
+    errorCatcher(isAuthenticated),
+    errorCatcher(isAdmin),
+    errorCatcher(httpDeleteUsers)
+  );
 router
   .route('/all')
   .get(
@@ -36,9 +40,11 @@ router
 router
   .route('/update')
   .put(
-    errorCatcher(upload.single('avatar')),
-    errorCatcher(upload.single('showcasePics')),
     errorCatcher(isAuthenticated),
+    errorCatcher(upload.fields([
+      { name: 'avatar', maxCount: 1 },
+      { name: 'showcasePics', maxCount: 10 },
+    ])),
     errorCatcher(httpUpdateSelf)
   );
 router.route('/login').post(errorCatcher(httpLoginUser));
@@ -51,6 +57,10 @@ router
 router
   .route('/:id')
   .get(errorCatcher(httpGetUser))
-  .delete(errorCatcher(httpDeleteUser));
+  .delete(
+    errorCatcher(isAuthenticated),
+    errorCatcher(isAdmin),
+    errorCatcher(httpDeleteUser)
+  );
 
 export default router;

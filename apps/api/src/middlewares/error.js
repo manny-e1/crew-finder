@@ -24,10 +24,19 @@ function errorCatcher(fn) {
 }
 
 function errorHandler(err, _, res, next) {
-  const statusCode = err.statusCode || 500;
+  const isDuplicate = err.code === 11000;
+  const isDuplicateApplication =
+    isDuplicate && err.keyPattern?.auditionPostId && err.keyPattern?.applicantId;
+  const statusCode = err.statusCode || (isDuplicate ? 409 : err.name === 'MulterError' ? 400 : 500);
   console.log(err);
   res.status(statusCode).json({
-    message: IsJsonString(err.message) ? JSON.parse(err.message) : err.message,
+    message: isDuplicate
+      ? isDuplicateApplication
+        ? 'You have already applied to this audition'
+        : 'A record with these details already exists'
+      : IsJsonString(err.message)
+      ? JSON.parse(err.message)
+      : err.message,
   });
 }
 

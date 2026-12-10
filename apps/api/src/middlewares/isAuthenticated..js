@@ -18,12 +18,16 @@ export async function isAuthenticated(req, _, next) {
           email: 1,
           username: 1,
           role: 1,
+          isActive: 1,
           talent: 1,
           otherTalents: 1,
           gender: 1,
           address: 1,
         }
       );
+      if (!currentUser || !currentUser.isActive) {
+        throw new ErrorResponse('Not Authenticated', 401);
+      }
       req.user = currentUser;
       next();
     } catch (error) {

@@ -7,6 +7,8 @@ import {
   getGivenEndorsements,
   getReceivedEndorsements,
 } from '../../services/endorsement.services.js';
+import { ErrorResponse } from '../../utils/errorResponse.js';
+import { ROLE } from '../../constants/enums.constants.js';
 
 async function httpEndorseUser(req, res) {
   await endorseUser(req.user._id, req.body.endorseeId);
@@ -17,8 +19,8 @@ async function httpGetAllEndorsements(_, res) {
   res.status(200).json(await getAllEndorsements());
 }
 
-function httpGetEndorsementById(req, res) {
-  res.status(200).json(getEndorsementByID(req.params.id));
+async function httpGetEndorsementById(req, res) {
+  res.status(200).json(await getEndorsementByID(req.params.id));
 }
 
 async function httpGetGivenEndorsements(req, res) {
@@ -32,6 +34,13 @@ async function httpDeleteEndorsements(req, res) {
   res.status(200).json(await deleteEndorsements());
 }
 async function httpDeleteEndorsement(req, res) {
+  const endorsement = await getEndorsementByID(req.params.id);
+  if (
+    req.user.role !== ROLE.ADMIN &&
+    endorsement.endorser.toString() !== req.user._id.toString()
+  ) {
+    throw new ErrorResponse("You're not authorized to delete this endorsement", 403);
+  }
   res.status(200).json(await deleteEndorsement(req.params.id));
 }
 

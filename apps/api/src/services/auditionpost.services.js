@@ -1,6 +1,10 @@
 import ApplicationModel from '../models/application.mongoose.js';
 import AuditionPostModel from '../models/auditionPost.mongoose.js';
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 async function createAuditionPost(body, author) {
   return AuditionPostModel.create({
     ...body,
@@ -8,25 +12,45 @@ async function createAuditionPost(body, author) {
   });
 }
 
-async function getAuditionPosts(filter) {
-  return AuditionPostModel.find(filter).populate(
-    'author',
-    'id fullName role verification address'
-  );
+async function getAuditionPosts(filter, pagination = {}) {
+  const { page = 1, limit = 20, sort = 'newest' } = pagination;
+  const sortOrder =
+    sort === 'oldest'
+      ? { createdAt: 1 }
+      : sort === 'applications'
+      ? { applicationCount: -1, createdAt: -1 }
+      : { createdAt: -1 };
+  const [items, total] = await Promise.all([
+    AuditionPostModel.find(filter)
+      .sort(sortOrder)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('author', 'id fullName role verification address'),
+    AuditionPostModel.countDocuments(filter),
+  ]);
+  return { items, total, page, limit, pageCount: Math.ceil(total / limit) };
 }
 
-async function getMatchedAuditionPosts(query) {
-  const regexx = new RegExp(query, 'i');
-  return AuditionPostModel.find({
+async function getMatchedAuditionPosts(query, pagination = {}) {
+  const { page = 1, limit = 20, sort = 'newest' } = pagination;
+  const sortOrder =
+    sort === 'oldest'
+      ? { createdAt: 1 }
+      : sort === 'applications'
+      ? { applicationCount: -1, createdAt: -1 }
+      : { createdAt: -1 };
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regexx = new RegExp(escapedQuery, 'i');
+  const filter = {
     $or: [
       {
-        title: { $regex: query, $options: 'i' },
+        title: regexx,
       },
       {
-        region: { $regex: query, $options: 'i' },
+        region: regexx,
       },
       {
-        text: { $regex: query, $options: 'i' },
+        text: regexx,
       },
       {
         talents: {
@@ -39,20 +63,28 @@ async function getMatchedAuditionPosts(query) {
         },
       },
     ],
-  }).populate('author', 'id fullName role verification address');
+  };
+  const [items, total] = await Promise.all([
+    AuditionPostModel.find(filter)
+      .sort(sortOrder)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('author', 'id fullName role verification address'),
+    AuditionPostModel.countDocuments(filter),
+  ]);
+  return { items, total, page, limit, pageCount: Math.ceil(total / limit) };
 }
 
 async function getPersonalizedAuditionPosts(userData) {
   const talents = [...userData.otherTalents, userData.talent];
   const region = userData.address.region;
-  console.log(talents);
   return AuditionPostModel.find({
     $and: [
       {
         gender: userData.gender,
       },
       {
-        region: { $regex: region, $options: 'i' },
+        region: { $regex: escapeRegex(region), $options: 'i' },
       },
       {
         talents: {
@@ -71,7 +103,11 @@ async function getAuditionPost(id) {
 }
 
 async function updateAuditionPost(id, body) {
-  return AuditionPostModel.updateOne({ _id: id }, body);
+  return AuditionPostModel.updateOne(
+    { _id: id },
+    { $set: body },
+    { runValidators: true }
+  );
 }
 
 async function deleteAuditionPost(id) {

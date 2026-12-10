@@ -5,7 +5,7 @@ import {
   httpGetReports,
   httpReportUser,
 } from '../controllers/report/report.controllers.js';
-import { isAdmin, isDirectorOrProducer } from '../middlewares/elevatedRole.js';
+import { isAdmin } from '../middlewares/elevatedRole.js';
 import { errorCatcher } from '../middlewares/error.js';
 import { isAuthenticated } from '../middlewares/isAuthenticated..js';
 const router = Router();

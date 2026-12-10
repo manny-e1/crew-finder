@@ -4,7 +4,9 @@ import {
 } from '../../services/conversation.services.js';
 
 async function httpCreateConversation(req, res) {
-  res.status(201).json(await createConversation(req.body));
+  res.status(201).json(
+    await createConversation({ receiverId: req.body.receiverId }, req.user._id)
+  );
 }
 
 async function httpGetConversations(req, res) {
