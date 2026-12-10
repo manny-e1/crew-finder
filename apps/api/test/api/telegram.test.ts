@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../../src/app.js';
 import TelegramLinkModel from '../../src/models/telegramLink.mongoose.js';
 import TelegramLinkTokenModel from '../../src/models/telegramLinkToken.mongoose.js';
+import PostFlagModel from '../../src/models/postFlag.mongoose.js';
 import AuditionPostModel from '../../src/models/auditionPost.mongoose.js';
 import {
   notifyMatchingUsers,
@@ -183,6 +184,26 @@ test('creating a post notifies matching users only', async () => {
     text: 'View audition',
     url: expect.stringContaining(`/auditions/${res.body._id}`),
   });
+}, SLOW_TEST_MS);
+
+test('a post with a high-severity scam signal reaches no one, a clean one does', async () => {
+  const director = await makeUser({ role: 'PRO_DIRECTOR', talent: 'ACTOR' });
+  const matching = await makeUser({ talent: 'DIRECTOR', otherTalents: ['ACTOR'], address: { country: 'Ethiopia', region: 'addis' } });
+  await linkUser(matching.auth, 2);
+  sent = [];
+
+  const flagged = await request(app)
+    .post('/auditionposts')
+    .set('Authorization', director.auth)
+    .send({ ...auditionBody, text: `${auditionBody.text} registration fee 500 birr` })
+    .expect(201);
+  await waitFor(async () => (await PostFlagModel.countDocuments({ auditionPost: flagged.body._id })) === 1);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(sent).toHaveLength(0);
+
+  await request(app).post('/auditionposts').set('Authorization', director.auth).send(auditionBody).expect(201);
+  await waitFor(() => sent.length > 0);
+  expect(sent).toHaveLength(1);
 }, SLOW_TEST_MS);
 
 test('a sender error does not fail post creation, and a 403 removes the link', async () => {
