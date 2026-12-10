@@ -56,6 +56,11 @@ const auditionPostSchema = new mongoose.Schema({
         type: Boolean,
         default: true,
     },
+    project: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Project',
+        index: true,
+    },
 }, {
     timestamps: true,
 })
