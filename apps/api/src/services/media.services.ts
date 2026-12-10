@@ -138,14 +138,13 @@ export async function getSelfTapeApplicationIds(auditionPostId: string, actor: A
   if (post.author.toString() !== actor._id.toString() && actor.role !== ROLE.ADMIN) {
     throw new ErrorResponse('Not authorized to view these self-tapes', 403);
   }
-  const applications = await ApplicationModel.find({ auditionPostId: post._id }, { _id: 1 });
-  const tapes = await MediaAssetModel.find(
-    {
-      kind: MEDIA_KIND.SELF_TAPE,
-      application: { $in: applications.map((application) => application._id) },
-    },
-    { application: 1 }
-  );
+  const applicationIds = (await ApplicationModel.distinct('_id', {
+    auditionPostId: post._id,
+  })) as mongoose.Types.ObjectId[];
+  const tapes = await MediaAssetModel.find({
+    kind: MEDIA_KIND.SELF_TAPE,
+    application: { $in: applicationIds },
+  });
   return { applicationIds: tapes.map((tape) => tape.application!.toString()) };
 }
 
