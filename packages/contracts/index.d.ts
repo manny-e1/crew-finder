@@ -1,3 +1,9 @@
+export * from './pipeline.js';
+export * from './sharing.js';
+export * from './media.js';
+export * from './trust.js';
+export * from './projects.js';
+
 export type Role = 'ADMIN' | 'PRO_DIRECTOR' | 'APPLICANT';
 export type Talent =
   | 'ACTOR'
@@ -22,7 +28,7 @@ export type Talent =
   | 'EDITOR'
   | 'COMPOSER';
 export type Gender = 'MALE' | 'FEMALE';
-export type Verification = 'FAMOUS' | 'ENDORSED';
+export type Verification = 'FAMOUS' | 'ENDORSED' | 'VERIFIED';
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type ReportDecision = 'pending' | 'dismissed' | 'actioned';
 export type ReportAction = 'none' | 'deactivate';
@@ -183,6 +189,7 @@ export interface AuditionPostDto {
   region: string;
   endorsementCount: number;
   isAcceptingApplication: boolean;
+  project?: string;
   createdAt: string | Date;
 }
 

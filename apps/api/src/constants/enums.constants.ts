@@ -7,6 +7,7 @@ export const ROLE = Object.freeze({
 export const VERIFICATION = Object.freeze({
     FAMOUS: "FAMOUS",
     ENDORSED: "ENDORSED",
+    VERIFIED: "VERIFIED",
 });
 
 export const TALENT = Object.freeze({
