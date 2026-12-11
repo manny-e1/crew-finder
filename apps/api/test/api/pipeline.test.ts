@@ -1,13 +1,24 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import ApplicationModel from '../../src/models/application.mongoose.js';
+import { asc, eq } from 'drizzle-orm';
+import { db, findById, tables } from '../helpers/db.js';
 import { updateApplication } from '../../src/services/application.services.js';
-import { migrateApplicationStatus } from '../../src/scripts/migrateApplicationStatus.js';
 import { clearDatabase, makeAudition, makeUser } from '../fixtures.js';
 
 const letter = 'I have five years of stage experience and would love to audition.';
 
 beforeEach(clearDatabase);
+
+async function loadApplication(id: string) {
+  const application = await findById(tables.applications, id);
+  if (!application) return null;
+  const statusHistory = await db
+    .select()
+    .from(tables.applicationStatusHistory)
+    .where(eq(tables.applicationStatusHistory.applicationId, id))
+    .orderBy(asc(tables.applicationStatusHistory.changedAt));
+  return { ...application, statusHistory };
+}
 
 async function setup() {
   const director = await makeUser({ role: 'PRO_DIRECTOR' });
@@ -18,7 +29,7 @@ async function setup() {
   const res = await request(app)
     .post('/applications')
     .set('Authorization', applicant.auth)
-    .send({ auditionPostId: post.id, applicationLetter: letter })
+    .send({ auditionPostId: post._id, applicationLetter: letter })
     .expect(201);
   const applicationId: string = res.body._id;
   return { director, otherDirector, admin, applicant, post, applicationId };
@@ -33,7 +44,7 @@ function move(id: string, auth: string, status: string, note?: string) {
 
 test('a new application starts as applied with one history entry', async () => {
   const { applicant, applicationId } = await setup();
-  const application = await ApplicationModel.findById(applicationId).lean();
+  const application = await loadApplication(applicationId);
   expect(application?.applicationStatus).toBe('APPLIED');
   expect(application?.statusHistory).toHaveLength(1);
   expect(application?.statusHistory[0].status).toBe('APPLIED');
@@ -71,7 +82,7 @@ test('illegal moves return 409', async () => {
   await move(applicationId, director.auth, 'REJECTED').expect(409);
   await move(applicationId, director.auth, 'SHORTLISTED').expect(409);
   await move(applicationId, director.auth, 'OFFERED').expect(200);
-  const application = await ApplicationModel.findById(applicationId).lean();
+  const application = await loadApplication(applicationId);
   expect(application?.applicationStatus).toBe('OFFERED');
 });
 
@@ -108,7 +119,7 @@ test('a move based on a stale status loses with 409', async () => {
   await expect(
     updateApplication(applicationId, { applicationStatus: 'REJECTED' }, director.user._id, 'APPLIED')
   ).rejects.toMatchObject({ statusCode: 409 });
-  const application = await ApplicationModel.findById(applicationId).lean();
+  const application = await loadApplication(applicationId);
   expect(application?.applicationStatus).toBe('SHORTLISTED');
   expect(application?.statusHistory).toHaveLength(2);
 });
@@ -134,15 +145,15 @@ test('the audition list filters by status and includes applicant avatar and veri
   const res = await request(app)
     .post('/applications')
     .set('Authorization', second.auth)
-    .send({ auditionPostId: post.id, applicationLetter: letter })
+    .send({ auditionPostId: post._id, applicationLetter: letter })
     .expect(201);
   await move(res.body._id, director.auth, 'SHORTLISTED').expect(200);
 
-  const all = await request(app).get(`/applications/audition/${post.id}`).set('Authorization', director.auth).expect(200);
+  const all = await request(app).get(`/applications/audition/${post._id}`).set('Authorization', director.auth).expect(200);
   expect(all.body).toHaveLength(2);
 
   const shortlisted = await request(app)
-    .get(`/applications/audition/${post.id}?status=SHORTLISTED`)
+    .get(`/applications/audition/${post._id}?status=SHORTLISTED`)
     .set('Authorization', director.auth)
     .expect(200);
   expect(shortlisted.body).toHaveLength(1);
@@ -150,55 +161,13 @@ test('the audition list filters by status and includes applicant avatar and veri
   expect(shortlisted.body[0].applicantId.verification).toBe('VERIFIED');
 
   const applied = await request(app)
-    .get(`/applications/audition/${post.id}?status=APPLIED`)
+    .get(`/applications/audition/${post._id}?status=APPLIED`)
     .set('Authorization', director.auth)
     .expect(200);
   expect(applied.body.map((item) => item._id)).toEqual([applicationId]);
 
   await request(app)
-    .get(`/applications/audition/${post.id}?status=HIRED`)
+    .get(`/applications/audition/${post._id}?status=HIRED`)
     .set('Authorization', director.auth)
     .expect(400);
-});
-
-test('the migration maps legacy statuses and is idempotent', async () => {
-  const { applicant, post } = await setup();
-  const director = await makeUser({ role: 'PRO_DIRECTOR' });
-  const other = await makeUser();
-  const legacyPost = await makeAudition(director.id);
-  await ApplicationModel.collection.insertMany([
-    {
-      auditionPostId: legacyPost._id,
-      applicantId: applicant.user._id,
-      applicationLetter: letter,
-      applicationStatus: 'PENDING',
-      statusHistory: [{ status: 'PENDING', changedBy: applicant.user._id, changedAt: new Date() }],
-    },
-    {
-      auditionPostId: legacyPost._id,
-      applicantId: other.user._id,
-      applicationLetter: letter,
-      applicationStatus: 'APPROVED',
-      statusHistory: [
-        { status: 'PENDING', changedBy: other.user._id, changedAt: new Date() },
-        { status: 'APPROVED', changedBy: director.user._id, changedAt: new Date() },
-      ],
-    },
-  ]);
-
-  const first = await migrateApplicationStatus();
-  expect(first).toEqual({ statusUpdates: 2, historyUpdates: 3 });
-
-  const migrated = await ApplicationModel.find({ auditionPostId: legacyPost._id }).sort({ applicantId: 1 }).lean();
-  const byApplicant = new Map(migrated.map((item) => [item.applicantId.toString(), item]));
-  const pending = byApplicant.get(applicant.id)!;
-  const approved = byApplicant.get(other.id)!;
-  expect(pending.applicationStatus).toBe('APPLIED');
-  expect(pending.statusHistory.map((entry) => entry.status)).toEqual(['APPLIED']);
-  expect(approved.applicationStatus).toBe('SHORTLISTED');
-  expect(approved.statusHistory.map((entry) => entry.status)).toEqual(['APPLIED', 'SHORTLISTED']);
-
-  const second = await migrateApplicationStatus();
-  expect(second).toEqual({ statusUpdates: 0, historyUpdates: 0 });
-  expect(await ApplicationModel.countDocuments({ auditionPostId: post._id, applicationStatus: 'APPLIED' })).toBe(1);
 });

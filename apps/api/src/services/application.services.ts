@@ -1,10 +1,24 @@
-import ApplicationModel from '../models/application.mongoose.js';
-import AuditionPostModel from '../models/auditionPost.mongoose.js';
-import mongoose from 'mongoose';
+import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { ROLE, STATUS } from '../constants/enums.constants.js';
+import { db } from '../db/index.js';
+import {
+  applications,
+  applicationStatusHistory,
+  auditionPosts,
+  type ApplicationRow,
+  type AuditionPostRow,
+  type UserRow,
+} from '../db/schema.js';
+import { auditionPostJson, isId, userJson } from '../db/shape.js';
 import { ErrorResponse } from '../utils/errorResponse.js';
 
+type ApplicationStatus = ApplicationRow['applicationStatus'];
+type HistoryRow = typeof applicationStatusHistory.$inferSelect & { changedByUser?: UserRow | null };
+type PopulatedUser = { _id: string } & Record<string, unknown>;
+type ApplicationFilter ={ _id?: unknown; auditionPostId?: unknown; applicantId?: unknown };
+
 const ACTIVE_STAGES: string[] = [STATUS.APPLIED, STATUS.SHORTLISTED, STATUS.CALLBACK, STATUS.OFFERED];
+const CHANGED_BY_FIELDS = ['fullName', 'role'];
 
 function canTransition(from: string, to: string) {
   if (from === to) return true;
@@ -20,98 +34,203 @@ function isApplicationStatus(value: unknown): value is string {
   return typeof value === 'string' && (Object.values(STATUS) as string[]).includes(value);
 }
 
-async function createApplication(body, applicantId) {
-  const newApplication = await ApplicationModel.create({
-    ...body,
-    applicantId,
-    applicationStatus: STATUS.APPLIED,
-    statusHistory: [{ status: STATUS.APPLIED, changedBy: applicantId }],
+function historyJson({ applicationId, changedByUser, note, ...entry }: HistoryRow, populate: boolean) {
+  return {
+    ...entry,
+    changedBy: populate ? userJson(changedByUser, CHANGED_BY_FIELDS) : entry.changedBy,
+    ...(note != null ? { note } : {}),
+  };
+}
+
+function applicationJson(row: ApplicationRow, history: HistoryRow[]) {
+  return {
+    ...row,
+    statusHistory: history.map((entry) => historyJson(entry, 'changedByUser' in entry)),
+  };
+}
+
+function populatedUser(row: UserRow | null | undefined, fields?: string[]) {
+  return userJson(row, fields) as PopulatedUser | null;
+}
+
+function postWithAuthor(post: (AuditionPostRow & { authorUser: UserRow | null }) | null) {
+  if (!post) return null;
+  const { authorUser, ...row } = post;
+  return { ...auditionPostJson(row), author: populatedUser(authorUser) };
+}
+
+function findApplications(where: SQL | undefined) {
+  return db.query.applications.findMany({
+    where,
+    orderBy: [asc(applications.createdAt)],
+    with: {
+      auditionPost: { with: { authorUser: true } },
+      applicant: true,
+      history: {
+        orderBy: [asc(applicationStatusHistory.changedAt)],
+        with: { changedByUser: true },
+      },
+    },
   });
-  await AuditionPostModel.updateOne(
-    { _id: body.auditionPostId },
-    { $inc: { applicationCount: 1 } }
-  );
-  return newApplication;
+}
+
+async function createApplication(
+  body: { auditionPostId: string; applicationLetter: string },
+  applicantId: string
+) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(applications)
+      .values({
+        auditionPostId: body.auditionPostId,
+        applicationLetter: body.applicationLetter,
+        applicantId,
+        applicationStatus: STATUS.APPLIED,
+      })
+      .returning();
+    const history = await tx
+      .insert(applicationStatusHistory)
+      .values({ applicationId: row._id, status: STATUS.APPLIED, changedBy: applicantId })
+      .returning();
+    await tx
+      .update(auditionPosts)
+      .set({ applicationCount: sql`${auditionPosts.applicationCount} + 1` })
+      .where(eq(auditionPosts._id, body.auditionPostId));
+    return applicationJson(row, history);
+  });
 }
 
 async function getApplications(user) {
-  const filter =
+  const where =
     user.role === ROLE.ADMIN
-      ? {}
-      : {
-          $or: [
-            { applicantId: user._id },
-            {
-              auditionPostId: {
-                $in: await AuditionPostModel.find({ author: user._id }).distinct('_id'),
-              },
-            },
-          ],
-        };
-  return ApplicationModel.find(filter)
-    .populate({ path: 'auditionPostId', populate: { path: 'author' } })
-    .populate('applicantId', 'id fullName email role talent')
-    .populate('statusHistory.changedBy', 'id fullName role');
+      ? undefined
+      : or(
+          eq(applications.applicantId, user._id),
+          inArray(
+            applications.auditionPostId,
+            db.select({ _id: auditionPosts._id }).from(auditionPosts).where(eq(auditionPosts.author, user._id))
+          )
+        );
+  const rows = await findApplications(where);
+  return rows.map(({ auditionPost, applicant, history, ...row }) => ({
+    ...applicationJson(row, history),
+    auditionPostId: postWithAuthor(auditionPost),
+    applicantId: populatedUser(applicant, ['fullName', 'email', 'role', 'talent']),
+  }));
 }
 
-async function getAuditionPostApplications(auditionPostId, status?: string) {
-  const filter: Record<string, unknown> = { auditionPostId };
-  if (status) filter.applicationStatus = status;
-  return ApplicationModel.find(filter)
-    .populate({
-      path: 'auditionPostId',
-      select: 'id',
-      populate: {
-        path: 'author',
-        select: 'id fullName email talent username ',
+async function getAuditionPostApplications(auditionPostId: string, status?: string) {
+  if (!isId(auditionPostId)) return [];
+  const rows = await findApplications(
+    and(
+      eq(applications.auditionPostId, auditionPostId),
+      status ? eq(applications.applicationStatus, status as ApplicationStatus) : undefined
+    )
+  );
+  return rows.map(({ auditionPost, applicant, history, ...row }) => ({
+    ...applicationJson(row, history),
+    auditionPostId: auditionPost && {
+      _id: auditionPost._id,
+      author: populatedUser(auditionPost.authorUser, ['fullName', 'email', 'talent', 'username']),
+    },
+    applicantId: populatedUser(applicant, [
+      'fullName',
+      'email',
+      'role',
+      'talent',
+      'username',
+      'avatar',
+      'verification',
+    ]),
+  }));
+}
+
+async function getApplication(filter: ApplicationFilter) {
+  const conditions: SQL[] = [];
+  for (const key of ['_id', 'auditionPostId', 'applicantId'] as const) {
+    if (filter[key] === undefined) continue;
+    const value = String(filter[key]);
+    if (!isId(value)) return null;
+    conditions.push(eq(applications[key], value));
+  }
+  if (conditions.length === 0) return null;
+  const row = await db.query.applications.findFirst({
+    where: and(...conditions),
+    with: {
+      applicant: true,
+      history: {
+        orderBy: [asc(applicationStatusHistory.changedAt)],
+        with: { changedByUser: true },
       },
-    })
-    .populate('applicantId', 'id fullName email role talent username avatar verification')
-    .populate('statusHistory.changedBy', 'id fullName role');
-}
-
-async function getApplication(filter) {
-  return ApplicationModel.findOne(filter).populate(
-    'applicantId',
-    'id fullName email talent role avatar verification'
-  ).populate('statusHistory.changedBy', 'id fullName role');
-}
-
-async function updateApplication(id, body, changedBy, currentStatus, note?: string) {
-  const update: mongoose.UpdateQuery<unknown> = { $set: body };
-  const filter = {
-    _id: id,
-    ...(body.applicationStatus && body.applicationStatus !== currentStatus
-      ? { applicationStatus: currentStatus }
-      : {}),
+    },
+  });
+  if (!row) return null;
+  const { applicant, history, ...application } = row;
+  return {
+    ...applicationJson(application, history),
+    applicantId: populatedUser(applicant, ['fullName', 'email', 'talent', 'role', 'avatar', 'verification']),
   };
-
-  if (body.applicationStatus && body.applicationStatus !== currentStatus) {
-    update.$push = {
-      statusHistory: { status: body.applicationStatus, changedBy, ...(note ? { note } : {}) },
-    };
-  }
-
-  const result = await ApplicationModel.updateOne(filter, update, { runValidators: true });
-  if (result.matchedCount === 0) {
-    throw new ErrorResponse('Application status changed before this update', 409);
-  }
-  return result;
 }
 
-async function deleteApplication(id) {
-  const deleted = await ApplicationModel.findByIdAndDelete(id);
-  if (deleted) {
-    await AuditionPostModel.updateOne(
-      { _id: deleted.auditionPostId },
-      { $inc: { applicationCount: -1 } }
-    );
-  }
-  return deleted;
+async function updateApplication(
+  id: string,
+  body: { applicationLetter?: string; applicationStatus?: string },
+  changedBy: string,
+  currentStatus: string,
+  note?: string
+) {
+  const nextStatus = body.applicationStatus as ApplicationStatus | undefined;
+  const statusChanges = nextStatus !== undefined && nextStatus !== currentStatus;
+  const values = {
+    ...(body.applicationLetter !== undefined ? { applicationLetter: body.applicationLetter } : {}),
+    ...(nextStatus !== undefined ? { applicationStatus: nextStatus } : {}),
+  };
+  if (!isId(id)) throw new ErrorResponse('Application status changed before this update', 409);
+
+  return db.transaction(async (tx) => {
+    const updated = await tx
+      .update(applications)
+      .set(values)
+      .where(
+        and(
+          eq(applications._id, id),
+          statusChanges ? eq(applications.applicationStatus, currentStatus as ApplicationStatus) : undefined
+        )
+      )
+      .returning({ _id: applications._id });
+    if (updated.length === 0) {
+      throw new ErrorResponse('Application status changed before this update', 409);
+    }
+    if (statusChanges) {
+      await tx
+        .insert(applicationStatusHistory)
+        .values({ applicationId: id, status: nextStatus, changedBy, note: note ?? null });
+    }
+    return { acknowledged: true, modifiedCount: 1, upsertedId: null, upsertedCount: 0, matchedCount: 1 };
+  });
+}
+
+async function deleteApplication(id: unknown) {
+  if (!isId(id)) return null;
+  return db.transaction(async (tx) => {
+    const history = await tx
+      .select()
+      .from(applicationStatusHistory)
+      .where(eq(applicationStatusHistory.applicationId, id))
+      .orderBy(asc(applicationStatusHistory.changedAt));
+    const [deleted] = await tx.delete(applications).where(eq(applications._id, id)).returning();
+    if (!deleted) return null;
+    await tx
+      .update(auditionPosts)
+      .set({ applicationCount: sql`${auditionPosts.applicationCount} - 1` })
+      .where(eq(auditionPosts._id, deleted.auditionPostId));
+    return applicationJson(deleted, history);
+  });
 }
 
 async function deleteApplications() {
-  return ApplicationModel.deleteMany();
+  const result = await db.delete(applications);
+  return { acknowledged: true, deletedCount: result.rowCount ?? 0 };
 }
 
 export {

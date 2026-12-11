@@ -1,13 +1,16 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import ApplicationModel from '../../src/models/application.mongoose.js';
-import AuditionPostModel from '../../src/models/auditionPost.mongoose.js';
-import PostFlagModel from '../../src/models/postFlag.mongoose.js';
+import { count, db, findById, tables } from '../helpers/db.js';
 import { auditionBody, clearDatabase, makeAudition, makeUser } from '../fixtures.js';
 
 const scamText = 'Registration fee 500 birr, call 0911223344';
 
 beforeEach(clearDatabase);
+
+async function firstFlag() {
+  const [flag] = await db.select().from(tables.postFlags).limit(1);
+  return flag ?? null;
+}
 
 async function setup() {
   const admin = await makeUser({ role: 'ADMIN' });
@@ -39,32 +42,32 @@ test('a scam post is flagged with both codes', async () => {
 test('a clean post is not flagged', async () => {
   const { director } = await setup();
   await createPost(director.auth, 'A lead actor for a ten minute short film.');
-  expect(await PostFlagModel.countDocuments()).toBe(0);
+  expect(await count(tables.postFlags)).toBe(0);
 });
 
 test('editing out the scam text clears an open flag', async () => {
   const { director } = await setup();
   const postId = await createPost(director.auth, scamText);
-  expect(await PostFlagModel.countDocuments()).toBe(1);
+  expect(await count(tables.postFlags)).toBe(1);
   await request(app)
     .put(`/auditionposts/${postId}`)
     .set('Authorization', director.auth)
     .send({ text: 'A lead actor for a ten minute short film.' })
     .expect(200);
-  expect(await PostFlagModel.countDocuments()).toBe(0);
+  expect(await count(tables.postFlags)).toBe(0);
 });
 
 test('a dismissed flag reopens when new scam text is added', async () => {
   const { admin, director } = await setup();
   const postId = await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
-  await review(flag!.id, admin.auth, { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' }).expect(200);
+  const flag = await firstFlag();
+  await review(flag!._id, admin.auth, { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' }).expect(200);
   await request(app)
     .put(`/auditionposts/${postId}`)
     .set('Authorization', director.auth)
     .send({ title: 'Lead role in a short film', text: 'Audition fee 900 birr, telebirr only' })
     .expect(200);
-  const reopened = await PostFlagModel.findOne();
+  const reopened = await firstFlag();
   expect(reopened!.status).toBe('open');
   expect(reopened!.action).toBe('none');
 });
@@ -72,72 +75,72 @@ test('a dismissed flag reopens when new scam text is added', async () => {
 test('a dismissed flag stays dismissed when the post is unchanged', async () => {
   const { admin, director } = await setup();
   const postId = await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
-  await review(flag!.id, admin.auth, { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' }).expect(200);
+  const flag = await firstFlag();
+  await review(flag!._id, admin.auth, { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' }).expect(200);
   await request(app)
     .put(`/auditionposts/${postId}`)
     .set('Authorization', director.auth)
     .send({ region: 'Adama' })
     .expect(200);
-  expect((await PostFlagModel.findOne())!.status).toBe('dismissed');
+  expect((await firstFlag())!.status).toBe('dismissed');
 });
 
 test('only admins can list, review and rescan', async () => {
   const { director } = await setup();
   await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
+  const flag = await firstFlag();
   await request(app).get('/flags').set('Authorization', director.auth).expect(403);
   await request(app).get('/flags').expect(401);
-  await review(flag!.id, director.auth, { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' }).expect(403);
+  await review(flag!._id, director.auth, { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' }).expect(403);
   await request(app).post('/flags/rescan').set('Authorization', director.auth).expect(403);
 });
 
 test('close_post stops applications', async () => {
   const { admin, director } = await setup();
   const postId = await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
-  await review(flag!.id, admin.auth, { decision: 'actioned', action: 'close_post', adminNote: 'Asks for fees' }).expect(200);
-  expect((await AuditionPostModel.findById(postId))!.isAcceptingApplication).toBe(false);
+  const flag = await firstFlag();
+  await review(flag!._id, admin.auth, { decision: 'actioned', action: 'close_post', adminNote: 'Asks for fees' }).expect(200);
+  expect((await findById(tables.auditionPosts, postId))!.isAcceptingApplication).toBe(false);
   const applicant = await makeUser();
   await request(app)
     .post('/applications')
     .set('Authorization', applicant.auth)
     .send({ auditionPostId: postId, applicationLetter: 'I have five years of stage experience and would love to audition.' })
     .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
-  expect(await ApplicationModel.countDocuments()).toBe(0);
+  expect(await count(tables.applications)).toBe(0);
 });
 
 test('delete_post removes the post and keeps the record', async () => {
   const { admin, director } = await setup();
   const postId = await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
-  await review(flag!.id, admin.auth, { decision: 'actioned', action: 'delete_post', adminNote: 'Asks for fees' }).expect(200);
-  expect(await AuditionPostModel.findById(postId)).toBeNull();
-  expect((await PostFlagModel.findById(flag!.id))!.status).toBe('actioned');
+  const flag = await firstFlag();
+  await review(flag!._id, admin.auth, { decision: 'actioned', action: 'delete_post', adminNote: 'Asks for fees' }).expect(200);
+  expect(await findById(tables.auditionPosts, postId)).toBeNull();
+  expect((await findById(tables.postFlags, flag!._id))!.status).toBe('actioned');
 });
 
 test('reviewing twice gives 409', async () => {
   const { admin, director } = await setup();
   await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
+  const flag = await firstFlag();
   const body = { decision: 'dismissed', action: 'none', adminNote: 'Looks fine' };
-  await review(flag!.id, admin.auth, body).expect(200);
-  await review(flag!.id, admin.auth, body).expect(409);
+  await review(flag!._id, admin.auth, body).expect(200);
+  await review(flag!._id, admin.auth, body).expect(409);
 });
 
 test('review validates decision, action and note', async () => {
   const { admin, director } = await setup();
   await createPost(director.auth, scamText);
-  const flag = await PostFlagModel.findOne();
-  await review(flag!.id, admin.auth, { decision: 'actioned', action: 'none', adminNote: 'Asks for fees' }).expect(400);
-  await review(flag!.id, admin.auth, { decision: 'dismissed', action: 'none', adminNote: 'x' }).expect(400);
+  const flag = await firstFlag();
+  await review(flag!._id, admin.auth, { decision: 'actioned', action: 'none', adminNote: 'Asks for fees' }).expect(400);
+  await review(flag!._id, admin.auth, { decision: 'dismissed', action: 'none', adminNote: 'x' }).expect(400);
 });
 
 test('deleting a post removes its open flag', async () => {
   const { director } = await setup();
   const postId = await createPost(director.auth, scamText);
   await request(app).delete(`/auditionposts/${postId}`).set('Authorization', director.auth).expect(200);
-  expect(await PostFlagModel.countDocuments()).toBe(0);
+  expect(await count(tables.postFlags)).toBe(0);
 });
 
 test('rescan flags posts created without events', async () => {
