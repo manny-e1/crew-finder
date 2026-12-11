@@ -1,51 +1,104 @@
+import { and, eq, gt, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { ROLE, TALENT } from '../../constants/enums.constants.js';
-import ApplicationModel from '../../models/application.mongoose.js';
-import AuditionPostModel from '../../models/auditionPost.mongoose.js';
-import UserModel from '../../models/user.mongoose.js';
+import { db } from '../../db/index.js';
+import { users, type UserRow } from '../../db/schema.js';
+import { addressColumns, escapeLike, isId, isUniqueViolation, userJson } from '../../db/shape.js';
 import { generateJWT } from '../../utils/generateJWT.js';
 import { ErrorResponse } from '../../utils/errorResponse.js';
 
-async function getUser(filter, projection = {}) {
-  return UserModel.findOne(filter, projection);
+type UserFilter = {
+  _id?: unknown;
+  email?: string;
+  username?: string;
+  passwordResetTokenHash?: string;
+  emailConfirmationTokenHash?: string;
+  passwordResetTokenExpiresAt?: { $gt: Date | number };
+  emailConfirmationTokenExpiresAt?: { $gt: Date | number };
+};
+
+function projectionFields(projection?: string | Record<string, number>) {
+  if (!projection) return undefined;
+  const keys =
+    typeof projection === 'string'
+      ? projection.split(/\s+/).filter(Boolean)
+      : Object.entries(projection).filter(([, on]) => on).map(([key]) => key);
+  return keys.length ? keys : undefined;
+}
+
+async function findUserRow(filter: UserFilter): Promise<UserRow | null> {
+  const conditions: SQL[] = [];
+  if (filter._id !== undefined) {
+    const id = String(filter._id);
+    if (!isId(id)) return null;
+    conditions.push(eq(users._id, id));
+  }
+  if (filter.email !== undefined) conditions.push(eq(users.email, filter.email));
+  if (filter.username !== undefined) conditions.push(eq(users.username, filter.username));
+  if (filter.passwordResetTokenHash !== undefined) {
+    conditions.push(eq(users.passwordResetTokenHash, filter.passwordResetTokenHash));
+  }
+  if (filter.emailConfirmationTokenHash !== undefined) {
+    conditions.push(eq(users.emailConfirmationTokenHash, filter.emailConfirmationTokenHash));
+  }
+  if (filter.passwordResetTokenExpiresAt?.$gt !== undefined) {
+    conditions.push(gt(users.passwordResetTokenExpiresAt, new Date(filter.passwordResetTokenExpiresAt.$gt)));
+  }
+  if (filter.emailConfirmationTokenExpiresAt?.$gt !== undefined) {
+    conditions.push(
+      gt(users.emailConfirmationTokenExpiresAt, new Date(filter.emailConfirmationTokenExpiresAt.$gt))
+    );
+  }
+  if (conditions.length === 0) return null;
+  const [row] = await db.select().from(users).where(and(...conditions)).limit(1);
+  return row ?? null;
+}
+
+async function getUser(filter: UserFilter, projection?: string | Record<string, number>) {
+  const row = await findUserRow(filter);
+  if (!row) return null;
+  return userJson(row, projectionFields(projection)) as any;
+}
+
+async function getUserRow(filter: UserFilter) {
+  return findUserRow(filter);
+}
+
+async function updateUserRow(id: string, values: Partial<typeof users.$inferInsert>) {
+  const [row] = await db.update(users).set(values).where(eq(users._id, id)).returning();
+  return row ?? null;
 }
 
 async function getMatchingUsers(query) {
-  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return UserModel.find({
-    $or: [
-      {
-        talent: { $regex: escapedQuery, $options: 'i' },
-      },
-      {
-        fullName: { $regex: escapedQuery, $options: 'i' },
-      },
-      {
-        username: { $regex: escapedQuery, $options: 'i' },
-      },
-      {
-        otherTalents: {
-          $in: [new RegExp(escapedQuery, 'i')],
-        },
-      },
-    ],
-    role: {
-      $in: [ROLE.APPLICANT, ROLE.PRO_DIRECTOR],
-    },
-  }).select(
-    '-__v -password -email -phoneNumber -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
-  );
+  const pattern = `%${escapeLike(String(query))}%`;
+  const rows = await db
+    .select()
+    .from(users)
+    .where(
+      and(
+        inArray(users.role, [ROLE.APPLICANT, ROLE.PRO_DIRECTOR]),
+        or(
+          ilike(sql`coalesce(${users.talent}::text, '')`, pattern),
+          ilike(users.fullName, pattern),
+          ilike(users.username, pattern),
+          sql`exists (select 1 from unnest(${users.otherTalents}) t where t::text ilike ${pattern})`
+        )
+      )
+    );
+  return rows.map((row) => {
+    const json = userJson(row) as Record<string, unknown>;
+    delete json.email;
+    delete json.phoneNumber;
+    return json;
+  });
 }
 
 async function getAllUsers() {
-  return UserModel.find().select(
-    '-__v -password -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
-  );
+  const rows = await db.select().from(users).orderBy(users.createdAt);
+  return rows.map((row) => userJson(row));
 }
 
 async function deleteUser(id) {
-  await UserModel.findByIdAndDelete(id);
-  await AuditionPostModel.deleteMany({ author: id });
-  await ApplicationModel.deleteMany({ applicantId: id });
+  if (isId(id)) await db.delete(users).where(eq(users._id, id));
   return {
     message: 'Success',
   };
@@ -186,13 +239,16 @@ async function updateSelf(id, body) {
     throw new ErrorResponse('No editable profile fields were provided', 400);
   }
   validateProfileFields(safeFields);
-  const user = await UserModel.findByIdAndUpdate(
-    id,
-    { $set: safeFields },
-    { new: true, runValidators: true }
-  ).select(
-    '-__v -password -emailConfirmationTokenHash -emailConfirmationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt'
-  );
+  const { address, ...rest } = safeFields as Record<string, any>;
+  if (rest.birthdate !== undefined) rest.birthdate = new Date(rest.birthdate);
+  let row: UserRow | null;
+  try {
+    row = isId(String(id)) ? await updateUserRow(String(id), { ...rest, ...addressColumns(address) }) : null;
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new ErrorResponse('A record with these details already exists', 409);
+    throw error;
+  }
+  const user = row ? (userJson(row) as any) : null;
   if (!user) throw new ErrorResponse('User does not exist', 404);
   const token = await generateJWT(user._id.toString());
   return {
@@ -220,11 +276,13 @@ async function updateSelf(id, body) {
 }
 
 async function deleteUsers() {
-  return UserModel.deleteMany();
+  return db.delete(users);
 }
 
 export {
   getUser,
+  getUserRow,
+  updateUserRow,
   getMatchingUsers,
   getAllUsers,
   deleteUser,
