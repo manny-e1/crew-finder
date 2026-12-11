@@ -1,6 +1,6 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import UserModel from '../../src/models/user.mongoose.js';
+import { count, findById, tables } from '../helpers/db.js';
 import { clearDatabase, makeUser, PASSWORD } from '../fixtures.js';
 
 const signup = {
@@ -20,7 +20,7 @@ beforeEach(clearDatabase);
 describe('signup', () => {
   test('rejects admin accounts', async () => {
     await request(app).post('/users').send({ ...signup, role: 'ADMIN' }).expect(403);
-    expect(await UserModel.countDocuments()).toBe(0);
+    expect(await count(tables.users)).toBe(0);
   });
 
   test('rejects missing required fields', async () => {
@@ -71,7 +71,7 @@ describe('profiles', () => {
       .set('Authorization', auth)
       .send({ bio: 'Stage actor', role: 'ADMIN', isActive: false, password: 'x' })
       .expect(200);
-    const saved = await UserModel.findById(user._id);
+    const saved = (await findById(tables.users, user._id))!;
     expect(saved.bio).toBe('Stage actor');
     expect(saved.role).toBe('APPLICANT');
     expect(saved.isActive).toBe(true);
@@ -84,7 +84,7 @@ describe('deleting users', () => {
     const { id } = await makeUser();
     await request(app).delete('/users').expect(401);
     await request(app).delete(`/users/${id}`).expect(401);
-    expect(await UserModel.countDocuments()).toBe(1);
+    expect(await count(tables.users)).toBe(1);
   });
 
   test('needs an admin', async () => {
@@ -92,13 +92,13 @@ describe('deleting users', () => {
     const { id: otherId } = await makeUser();
     await request(app).delete('/users').set('Authorization', auth).expect(403);
     await request(app).delete(`/users/${otherId}`).set('Authorization', auth).expect(403);
-    expect(await UserModel.countDocuments()).toBe(2);
+    expect(await count(tables.users)).toBe(2);
   });
 
   test('works for an admin', async () => {
     const { auth } = await makeUser({ role: 'ADMIN' });
     const { id } = await makeUser();
     await request(app).delete(`/users/${id}`).set('Authorization', auth).expect(200);
-    expect(await UserModel.findById(id)).toBeNull();
+    expect(await findById(tables.users, id)).toBeNull();
   });
 });

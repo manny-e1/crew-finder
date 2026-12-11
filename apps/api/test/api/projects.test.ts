@@ -1,7 +1,8 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import AuditionPostModel from '../../src/models/auditionPost.mongoose.js';
+import { randomUUID } from 'crypto';
 import { clearDatabase, makeUser } from '../fixtures.js';
+import { findById, tables } from '../helpers/db.js';
 import {
   applyAndBook,
   attach,
@@ -67,23 +68,23 @@ test('attaching requires owning both the project and the post, and a second proj
   const post = await makeAudition(director.id);
   const foreignPost = await makeAudition(other.id);
 
-  await attach(first, foreignPost.id, director.auth).expect(403);
-  await attach(foreign, post.id, director.auth).expect(403);
-  await attach(first, '64b000000000000000000000', director.auth).expect(404);
+  await attach(first, foreignPost._id, director.auth).expect(403);
+  await attach(foreign, post._id, director.auth).expect(403);
+  await attach(first, randomUUID(), director.auth).expect(404);
 
-  const res = await attach(first, post.id, director.auth).expect(200);
-  expect(res.body.posts.map((p) => p._id)).toEqual([post.id]);
+  const res = await attach(first, post._id, director.auth).expect(200);
+  expect(res.body.posts.map((p) => p._id)).toEqual([post._id]);
   expect(res.body.postCount).toBe(1);
 
-  await attach(second, post.id, director.auth).expect(200);
-  expect((await AuditionPostModel.findById(post.id).lean())?.project?.toString()).toBe(second);
+  await attach(second, post._id, director.auth).expect(200);
+  expect((await findById(tables.auditionPosts, post._id))?.project).toBe(second);
   const firstDetail = await request(app).get(`/projects/${first}`).set('Authorization', director.auth).expect(200);
   expect(firstDetail.body.posts).toHaveLength(0);
 
-  await request(app).delete(`/projects/${second}/auditionposts/${post.id}`).set('Authorization', other.auth).expect(403);
-  await request(app).delete(`/projects/${first}/auditionposts/${post.id}`).set('Authorization', director.auth).expect(404);
-  await request(app).delete(`/projects/${second}/auditionposts/${post.id}`).set('Authorization', director.auth).expect(200);
-  expect((await AuditionPostModel.findById(post.id).lean())?.project).toBeUndefined();
+  await request(app).delete(`/projects/${second}/auditionposts/${post._id}`).set('Authorization', other.auth).expect(403);
+  await request(app).delete(`/projects/${first}/auditionposts/${post._id}`).set('Authorization', director.auth).expect(404);
+  await request(app).delete(`/projects/${second}/auditionposts/${post._id}`).set('Authorization', director.auth).expect(200);
+  expect((await findById(tables.auditionPosts, post._id))?.project).toBeNull();
 });
 
 test('the roster follows booked applications through the status endpoint', async () => {
@@ -91,15 +92,15 @@ test('the roster follows booked applications through the status endpoint', async
   const id = await createProject(director.auth);
   const actorPost = await makeAudition(director.id, { title: 'Lead actress', talents: ['ACTOR'] });
   const crewPost = await makeAudition(director.id, { title: 'Lighting', talents: ['GAFFER'] });
-  await attach(id, actorPost.id, director.auth).expect(200);
-  await attach(id, crewPost.id, director.auth).expect(200);
+  await attach(id, actorPost._id, director.auth).expect(200);
+  await attach(id, crewPost._id, director.auth).expect(200);
 
   let roster = (await getRoster(id, director.auth).expect(200)).body;
   expect(roster.cast).toHaveLength(0);
   expect(roster.openRoles.map((p) => p.title).sort()).toEqual(['Lead actress', 'Lighting']);
 
-  const actor = await applyAndBook(actorPost.id, director.auth);
-  const gaffer = await applyAndBook(crewPost.id, director.auth);
+  const actor = await applyAndBook(actorPost._id, director.auth);
+  const gaffer = await applyAndBook(crewPost._id, director.auth);
 
   roster = (await getRoster(id, director.auth).expect(200)).body;
   expect(roster.cast).toHaveLength(1);
@@ -109,7 +110,7 @@ test('the roster follows booked applications through the status endpoint', async
     roleTitle: 'Lead actress',
     name: actor.applicant.user.fullName,
     applicationId: actor.applicationId,
-    auditionPostId: actorPost.id,
+    auditionPostId: actorPost._id,
   });
   expect(roster.cast[0].user._id).toBe(actor.applicant.id);
   expect(roster.cast[0].bookedAt).toEqual(expect.any(String));
@@ -119,7 +120,7 @@ test('the roster follows booked applications through the status endpoint', async
 
   const detail = await request(app).get(`/projects/${id}`).set('Authorization', director.auth).expect(200);
   expect(detail.body.bookedCount).toBe(2);
-  expect(detail.body.posts.find((p) => p._id === actorPost.id).statusCounts).toEqual({ BOOKED: 1 });
+  expect(detail.body.posts.find((p) => p._id === actorPost._id).statusCounts).toEqual({ BOOKED: 1 });
 
   await moveApplication(actor.applicationId, director.auth, 'OFFERED').expect(200);
   roster = (await getRoster(id, director.auth).expect(200)).body;
@@ -137,7 +138,7 @@ test('manual members can be added and removed', async () => {
 
   await request(app).post(`/projects/${id}/members`).set('Authorization', other.auth).send(member).expect(403);
   await request(app).post(`/projects/${id}/members`).set('Authorization', director.auth).send({ ...member, department: 'X' }).expect(400);
-  await request(app).post(`/projects/${id}/members`).set('Authorization', director.auth).send({ ...member, userId: '64b000000000000000000000' }).expect(404);
+  await request(app).post(`/projects/${id}/members`).set('Authorization', director.auth).send({ ...member, userId: randomUUID() }).expect(404);
 
   await request(app).post(`/projects/${id}/members`).set('Authorization', director.auth).send(member).expect(201);
   const res = await request(app)
@@ -163,13 +164,13 @@ test('deleting a project keeps its posts with project unset', async () => {
   const director = await makeDirector();
   const id = await createProject(director.auth);
   const post = await makeAudition(director.id);
-  await attach(id, post.id, director.auth).expect(200);
+  await attach(id, post._id, director.auth).expect(200);
 
   await request(app).delete(`/projects/${id}`).set('Authorization', director.auth).expect(200);
   await request(app).get(`/projects/${id}`).set('Authorization', director.auth).expect(404);
-  const kept = await AuditionPostModel.findById(post.id).lean();
+  const kept = await findById(tables.auditionPosts, post._id);
   expect(kept).not.toBeNull();
-  expect(kept?.project).toBeUndefined();
+  expect(kept?.project).toBeNull();
 });
 
 test('the summary endpoint exposes only the id, title and type', async () => {

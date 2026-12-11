@@ -1,6 +1,6 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import AuditionPostModel from '../../src/models/auditionPost.mongoose.js';
+import { count, findById, tables } from '../helpers/db.js';
 import { auditionBody, clearDatabase, makeAudition, makeUser } from '../fixtures.js';
 
 beforeEach(clearDatabase);
@@ -23,16 +23,16 @@ describe('changing auditions', () => {
     const { id: authorId } = await makeUser({ role: 'PRO_DIRECTOR' });
     const { auth: otherAuth } = await makeUser({ role: 'PRO_DIRECTOR' });
     const post = await makeAudition(authorId);
-    await request(app).put(`/auditionposts/${post.id}`).set('Authorization', otherAuth).send({ title: 'Hijacked' }).expect(403);
-    await request(app).delete(`/auditionposts/${post.id}`).set('Authorization', otherAuth).expect(403);
-    expect((await AuditionPostModel.findById(post.id)).title).toBe(auditionBody.title);
+    await request(app).put(`/auditionposts/${post._id}`).set('Authorization', otherAuth).send({ title: 'Hijacked' }).expect(403);
+    await request(app).delete(`/auditionposts/${post._id}`).set('Authorization', otherAuth).expect(403);
+    expect((await findById(tables.auditionPosts, post._id))!.title).toBe(auditionBody.title);
   });
 
   test('bulk delete needs an admin', async () => {
     const { id, auth } = await makeUser({ role: 'PRO_DIRECTOR' });
     await makeAudition(id);
     await request(app).delete('/auditionposts').set('Authorization', auth).expect(403);
-    expect(await AuditionPostModel.countDocuments()).toBe(1);
+    expect(await count(tables.auditionPosts)).toBe(1);
   });
 });
 
@@ -61,5 +61,16 @@ describe('listing auditions', () => {
     await makeAudition(id);
     const res = await request(app).get('/auditionposts?author[$ne]=x').set('Authorization', auth);
     expect(res.status).not.toBe(500);
+  });
+
+  test('filters by the talent, gender and application count the feed sends', async () => {
+    const { id, auth } = await makeUser({ role: 'PRO_DIRECTOR' });
+    await makeAudition(id, { title: 'Actor role', talents: ['ACTOR'], gender: ['FEMALE'], applicationCount: 5 });
+    await makeAudition(id, { title: 'Gaffer role', talents: ['GAFFER'], gender: ['MALE'], applicationCount: 0 });
+    const res = await request(app)
+      .get('/auditionposts?talents[in]=ACTOR&gender[in]=FEMALE&applicationCount[gte]=1&applicationCount[lte]=10')
+      .set('Authorization', auth)
+      .expect(200);
+    expect(res.body.items.map((post) => post.title)).toEqual(['Actor role']);
   });
 });

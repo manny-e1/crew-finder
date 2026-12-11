@@ -141,7 +141,7 @@ async function httpUpdateApplication(
     .status(200)
     .json(
       await updateApplication(
-        application.id,
+        application._id,
         updates,
         req.user._id,
         application.applicationStatus
@@ -177,13 +177,13 @@ async function httpMoveApplication(
     );
   }
   await updateApplication(
-    application.id,
+    application._id,
     { applicationStatus: status },
     req.user._id,
     application.applicationStatus,
     note?.trim() || undefined
   );
-  return res.status(200).json(await getApplication({ _id: application.id }));
+  return res.status(200).json(await getApplication({ _id: application._id }));
 }
 
 async function httpDeleteApplication(req, res) {

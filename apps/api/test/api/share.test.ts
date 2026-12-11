@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../../src/app.js';
+import { randomUUID } from 'crypto';
 import { escapeHtml } from '../../src/utils/escapeHtml.js';
 import { clearDatabase, makeAudition, makeUser } from '../fixtures.js';
 
@@ -80,7 +81,7 @@ test('a hostile title comes out escaped', async () => {
 
 test('a missing post or inactive user gives 404', async () => {
   const inactive = await makeUser({ isActive: false });
-  await request(app).get('/share/auditions/0123456789abcdef01234567').expect(404);
+  await request(app).get(`/share/auditions/${randomUUID()}`).expect(404);
   await request(app).get('/share/auditions/bad-id').expect(404);
   await request(app).get(`/share/talents/${inactive.id}`).expect(404);
 });

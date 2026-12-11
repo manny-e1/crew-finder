@@ -30,8 +30,21 @@ function parseEnumFilter(value, allowedValues, fieldName) {
   return values;
 }
 
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function nestBracketKeys(query: Record<string, unknown>) {
+  const nested: Record<string, any> = {};
+  for (const [key, value] of Object.entries(query)) {
+    const match = /^(\w+)\[(\w+)\]$/.exec(key);
+    if (!match) {
+      nested[key] = value;
+      continue;
+    }
+    const [, field, operator] = match;
+    if (nested[field] !== undefined && (typeof nested[field] !== 'object' || nested[field] === null)) {
+      throw new ErrorResponse('Unsupported audition post filter', 400);
+    }
+    nested[field] = { ...(nested[field] ?? {}), [operator]: value };
+  }
+  return nested;
 }
 
 function getPagination(query) {
@@ -73,6 +86,7 @@ async function httpCreateAuditionPost(
 }
 
 async function httpGetAuditionPosts(req, res) {
+  const query = nestBracketKeys(req.query);
   const allowedKeys = [
     'gender',
     'talents',
@@ -82,29 +96,29 @@ async function httpGetAuditionPosts(req, res) {
     'limit',
     'sort',
   ];
-  if (Object.keys(req.query).some((key) => !allowedKeys.includes(key))) {
+  if (Object.keys(query).some((key) => !allowedKeys.includes(key))) {
     throw new ErrorResponse('Unsupported audition post filter', 400);
   }
 
-  const filter: Record<string, unknown> = {};
-  const talents = parseEnumFilter(req.query.talents, Object.values(TALENT), 'talents');
-  const genders = parseEnumFilter(req.query.gender, Object.values(GENDER), 'gender');
-  if (talents) filter.talents = { $in: talents };
-  if (genders) filter.gender = { $in: genders };
+  const filter: Parameters<typeof getAuditionPosts>[0] = {};
+  const talents = parseEnumFilter(query.talents, Object.values(TALENT), 'talents');
+  const genders = parseEnumFilter(query.gender, Object.values(GENDER), 'gender');
+  if (talents) filter.talents = talents;
+  if (genders) filter.genders = genders;
 
-  const applicationCount = req.query.applicationCount;
+  const applicationCount = query.applicationCount;
   if (applicationCount !== undefined) {
     if (!applicationCount || typeof applicationCount !== 'object') {
       throw new ErrorResponse('Invalid application count filter', 400);
     }
-    const range: Record<string, number> = {};
+    const range: { gte?: number; lte?: number } = {};
     for (const operator of ['gte', 'lte']) {
       if (applicationCount[operator] === undefined) continue;
       const value = Number(applicationCount[operator]);
       if (!Number.isInteger(value) || value < 0 || value > 1000000) {
         throw new ErrorResponse('Invalid application count filter', 400);
       }
-      range[`$${operator}`] = value;
+      range[operator] = value;
     }
     if (Object.keys(range).length === 0) {
       throw new ErrorResponse('Invalid application count filter', 400);
@@ -112,15 +126,15 @@ async function httpGetAuditionPosts(req, res) {
     filter.applicationCount = range;
   }
 
-  if (req.query.region !== undefined) {
-    if (typeof req.query.region !== 'string' || req.query.region.length > 100) {
+  if (query.region !== undefined) {
+    if (typeof query.region !== 'string' || query.region.length > 100) {
       throw new ErrorResponse('Invalid region filter', 400);
     }
-    filter.region = { $regex: escapeRegex(req.query.region), $options: 'i' };
+    filter.region = query.region;
   }
   return res
     .status(200)
-    .json(await getAuditionPosts(filter, getPagination(req.query)));
+    .json(await getAuditionPosts(filter, getPagination(query)));
 }
 
 async function httpGetMatchedAuditionPosts(req, res) {
@@ -143,11 +157,11 @@ async function httpGetPersonalizedAuditionPosts(req, res) {
 }
 
 async function httpGetAuditionPost(req, res) {
-  const auditionExists = await getAuditionPost(req.params.id);
-  if (!auditionExists) {
+  const auditionPost = await getAuditionPost(req.params.id);
+  if (!auditionPost) {
     throw new ErrorResponse('Audition does not exist', 404);
   }
-  return res.status(200).json(await getAuditionPost(req.params.id));
+  return res.status(200).json(auditionPost);
 }
 
 async function httpUpdateAuditionPost(
@@ -178,7 +192,7 @@ async function httpUpdateAuditionPost(
     Object.entries(req.body).filter(([key]) => allowedFields.includes(key))
   );
 
-  const result = await updateAuditionPost(auditionpost.id, updates);
+  const result = await updateAuditionPost(auditionpost._id, updates);
   await emit('auditionPost.updated', {
     auditionPostId: auditionpost._id.toString(),
     authorId: auditionpost.author._id.toString(),

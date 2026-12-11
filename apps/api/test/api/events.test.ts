@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../../src/app.js';
 import { on } from '../../src/events.js';
-import AuditionPostModel from '../../src/models/auditionPost.mongoose.js';
+import { count, tables } from '../helpers/db.js';
 import { auditionBody, clearDatabase, makeUser } from '../fixtures.js';
 
 type Payload = { auditionPostId: string; authorId: string };
@@ -41,5 +41,5 @@ test('a failing listener does not fail the request', async () => {
     console.error = originalError;
   }
   expect(logged).toHaveLength(1);
-  expect(await AuditionPostModel.countDocuments()).toBe(1);
+  expect(await count(tables.auditionPosts)).toBe(1);
 });

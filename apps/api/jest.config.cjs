@@ -1,5 +1,6 @@
 module.exports = {
-  setupFilesAfterEnv: ['<rootDir>/test/setup.cjs'],
+  globalSetup: '<rootDir>/test/globalSetup.cjs',
+  setupFiles: ['<rootDir>/test/setup.cjs'],
   extensionsToTreatAsEsm: ['.ts'],
   transform: {
     '^.+\\.tsx?$': '<rootDir>/test/typescript-transformer.cjs',
