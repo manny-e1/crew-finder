@@ -2,6 +2,7 @@ import { AxiosError } from 'axios';
 import { useMutation } from '@tanstack/react-query';
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { useAtom } from 'jotai';
+import { PhotoIcon, UserIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { imageUploadVisibilityAtom } from '../atoms/changeElementVIsibilityAtoms';
 import { IUser, updateUser } from '../services/userService';
 
@@ -56,44 +57,53 @@ function ImageUpload({
   };
 
   return (
-    <div className="absolute inset-x-6 bg-white md:inset-x-10 lg:inset-x-1/3">
-      <div className="flex justify-between border-b p-5">
-        <h2>Update profile photo</h2>
+    <div className="card w-full max-w-md overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line-soft px-5 py-4 md:px-6">
+        <h2 className="section-title">Update profile photo</h2>
         <button
-          className="cursor-pointer text-xl"
+          aria-label="Close"
+          className="btn-ghost h-9 w-9 p-0"
           onClick={() => setImageUploadVisibility({ display: 'hidden' })}
           type="button"
         >
-          Close
+          <XMarkIcon className="h-5 w-5" />
         </button>
       </div>
       <form onSubmit={submitHandler}>
-        <div className="flex h-80 flex-col items-center justify-center space-y-5 border-b">
+        <div className="flex flex-col items-center justify-center gap-5 px-5 py-8">
           {preview || avatar ? (
             <img
               alt="Profile preview"
-              className="h-40 w-40 rounded-full border-2 border-blue-500 object-cover"
+              className="h-40 w-40 rounded-full border-4 border-brand-100 object-cover"
               src={preview || avatar}
             />
           ) : (
-            <div className="flex h-40 w-40 items-center justify-center rounded-full border-2 border-blue-500 text-4xl text-gray-400">
-              ?
+            <div className="avatar h-40 w-40 border-4 border-brand-100">
+              <UserIcon className="h-16 w-16 text-brand-500" />
             </div>
           )}
-          <input accept="image/jpeg,image/png" type="file" onChange={imageHandler} />
+          <label className="btn-secondary btn-sm cursor-pointer">
+            <PhotoIcon className="h-4 w-4" />
+            {file ? 'Choose another photo' : 'Choose a photo'}
+            <input accept="image/jpeg,image/png" className="sr-only" type="file" onChange={imageHandler} />
+          </label>
+          <p className="field-hint mt-0">JPG or PNG, up to 5 MB.</p>
         </div>
         {(fileError || error) && (
-          <p className="px-5 pt-3 text-sm text-red-600">
+          <p className="field-error px-5 pb-3 text-center">
             {fileError || error?.response?.data?.message || error?.message}
           </p>
         )}
-        <div className="flex justify-end border-b py-3 px-5">
+        <div className="flex justify-end gap-2 border-t border-line-soft px-5 py-4">
           <button
-            className="rounded-full bg-indigo-500 py-2 px-5 text-white disabled:opacity-50"
-            disabled={!file || isPending}
-            type="submit"
+            className="btn-ghost"
+            onClick={() => setImageUploadVisibility({ display: 'hidden' })}
+            type="button"
           >
-            {isPending ? 'Saving...' : 'Save photo'}
+            Cancel
+          </button>
+          <button className="btn-primary" disabled={!file || isPending} type="submit">
+            {isPending ? 'Saving…' : 'Save photo'}
           </button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { format } from 'timeago.js';
 import type { IConversation } from '../services/messagingService';
 import type { IUser } from '../services/userService';
 
@@ -6,15 +7,31 @@ function Conversations({ conversation, currentUser }: { conversation: IConversat
     conversation.senderId?._id === currentUser?._id
       ? conversation.receiverId
       : conversation.senderId;
+  const hasUnread = conversation.unreadCount > 0;
 
   return (
-    <div className="flex items-center space-x-3 p-2.5 hover:bg-gray-200">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-medium text-indigo-700">
-        {otherUser?.fullName?.charAt(0)?.toUpperCase() || '?'}
+    <div className="flex items-center gap-3 px-3 py-2.5">
+      {otherUser?.avatar ? (
+        <img alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" src={otherUser.avatar} />
+      ) : (
+        <span className="avatar h-10 w-10 text-sm">
+          {otherUser?.fullName?.charAt(0)?.toUpperCase() || '?'}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-sm ${hasUnread ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>
+          {otherUser?.fullName || 'Crew member'}
+        </p>
+        <p className={`truncate text-xs ${hasUnread ? 'text-ink-soft' : 'text-ink-muted'}`}>
+          {hasUnread
+            ? `${conversation.unreadCount} new ${conversation.unreadCount === 1 ? 'message' : 'messages'}`
+            : conversation.updatedAt
+              ? `Active ${format(conversation.updatedAt)}`
+              : 'No new messages'}
+        </p>
       </div>
-      <span className="min-w-0 flex-1 truncate">{otherUser?.fullName || 'Crew member'}</span>
-      {conversation.unreadCount > 0 && (
-        <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">
+      {hasUnread && (
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-medium text-white">
           {conversation.unreadCount}
         </span>
       )}
