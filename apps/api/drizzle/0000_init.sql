@@ -103,7 +103,7 @@ CREATE TABLE "messages" (
 --> statement-breakpoint
 CREATE TABLE "post_flags" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"audition_post_id" uuid NOT NULL,
+	"audition_post_id" uuid,
 	"author_id" uuid NOT NULL,
 	"signals" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"content_hash" text NOT NULL,
@@ -234,7 +234,7 @@ ALTER TABLE "media_assets" ADD CONSTRAINT "media_assets_owner_id_users_id_fk" FO
 ALTER TABLE "media_assets" ADD CONSTRAINT "media_assets_application_id_applications_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."applications"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "messages" ADD CONSTRAINT "messages_conversation_id_conversations_id_fk" FOREIGN KEY ("conversation_id") REFERENCES "public"."conversations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "messages" ADD CONSTRAINT "messages_sender_id_users_id_fk" FOREIGN KEY ("sender_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "post_flags" ADD CONSTRAINT "post_flags_audition_post_id_audition_posts_id_fk" FOREIGN KEY ("audition_post_id") REFERENCES "public"."audition_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_flags" ADD CONSTRAINT "post_flags_audition_post_id_audition_posts_id_fk" FOREIGN KEY ("audition_post_id") REFERENCES "public"."audition_posts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "post_flags" ADD CONSTRAINT "post_flags_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "post_flags" ADD CONSTRAINT "post_flags_reviewed_by_id_users_id_fk" FOREIGN KEY ("reviewed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "project_members" ADD CONSTRAINT "project_members_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

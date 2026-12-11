@@ -278,9 +278,8 @@ export type ScamSignal = { code: string; severity: 'high' | 'medium'; excerpt: s
 export const postFlags = pgTable('post_flags', {
   _id: id(),
   auditionPost: uuid('audition_post_id')
-    .notNull()
     .unique()
-    .references(() => auditionPosts._id, { onDelete: 'cascade' }),
+    .references(() => auditionPosts._id, { onDelete: 'set null' }),
   author: userRef('author_id').notNull(),
   signals: jsonb('signals').$type<ScamSignal[]>().notNull().default([]),
   contentHash: text('content_hash').notNull(),

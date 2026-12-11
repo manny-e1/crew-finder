@@ -1,5 +1,5 @@
 {
-  "id": "6f8f4357-09e8-483a-8536-42997313a9bc",
+  "id": "4a623590-d4cb-4d98-b481-4320d37d9fdc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1034,7 +1034,7 @@
           "name": "audition_post_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "author_id": {
           "name": "author_id",
@@ -1116,7 +1116,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "post_flags_author_id_users_id_fk": {
