@@ -89,7 +89,7 @@ function PipelineBoard({
   };
 
   return (
-    <div className="flex space-x-4 overflow-x-auto pb-4">
+    <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
       {COLUMN_ORDER.map((status) => (
         <PipelineColumn
           applications={columns[status]}

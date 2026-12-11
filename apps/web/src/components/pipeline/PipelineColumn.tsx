@@ -46,18 +46,24 @@ function PipelineColumn({
   return (
     <section
       aria-label={`${status} column`}
-      className={`flex w-64 shrink-0 flex-col rounded-xl border-2 bg-gray-50 p-3 transition-colors ${
-        isOver ? (canDrop ? 'border-indigo-400 bg-indigo-50' : 'border-red-300 bg-red-50') : 'border-transparent'
+      className={`flex w-72 shrink-0 flex-col rounded-card border-2 border-dashed p-3 transition-colors ${
+        isOver
+          ? canDrop
+            ? 'border-brand-500 bg-brand-50'
+            : 'border-red-300 bg-red-50'
+          : 'border-transparent bg-line-soft/70'
       }`}
       onDragLeave={() => setIsOver(false)}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
-      <header className="mb-3 flex items-center justify-between">
+      <header className="mb-3 flex items-center justify-between px-1">
         <StatusBadge status={status} />
-        <span className="text-sm text-gray-500">{applications.length}</span>
+        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-2 text-xs font-medium text-ink-soft ring-1 ring-inset ring-line">
+          {applications.length}
+        </span>
       </header>
-      <ul className="flex min-h-24 flex-1 flex-col space-y-3">
+      <ul className="flex min-h-24 flex-1 flex-col gap-3">
         {applications.map((application) => (
           <PipelineCard
             application={application}

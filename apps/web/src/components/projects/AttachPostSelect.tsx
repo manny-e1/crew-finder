@@ -21,9 +21,10 @@ function AttachPostSelect({
   const available = (posts ?? []).filter((post) => !attachedIds.includes(post._id));
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="card-pad flex flex-col gap-3 sm:flex-row sm:items-center">
       <select
-        className="max-w-xs rounded border p-2 text-sm"
+        aria-label="Audition to attach"
+        className="input sm:max-w-sm"
         value={selected}
         disabled={isLoading}
         onChange={(e) => setSelected(e.target.value)}
@@ -36,7 +37,7 @@ function AttachPostSelect({
         ))}
       </select>
       <button
-        className="rounded bg-indigo-700 px-3 py-2 text-sm text-white disabled:opacity-50"
+        className="btn-primary"
         disabled={!selected || isPending}
         onClick={() => {
           onAttach(selected);

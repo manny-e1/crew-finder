@@ -1,6 +1,8 @@
 import { useAtom } from 'jotai';
 import { useLocation } from 'react-router-dom';
+import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import { currentUserAtom } from '../../atoms/localStorageAtoms';
+import { Logo } from '../Header';
 import AdminApplicationsList from './AdminApplicationsList';
 import AdminPostsList from './AdminPostsList';
 import { SideBar } from './AdminSideBar';
@@ -19,12 +21,18 @@ function AdminPage() {
   };
   const tab = new URLSearchParams(search);
   return (
-    <div>
-      <header className="flex items-center justify-between border-b bg-white px-6 py-3">
-        <span className="text-lg font-semibold">Crew Finder admin</span>
-        <button onClick={logout} className="text-sm text-red-500 hover:text-red-700">
-          Logout
-        </button>
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
+        <div className="flex h-16 items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-3">
+            <Logo />
+            <span className="badge-brand">Admin</span>
+          </div>
+          <button onClick={logout} className="btn-ghost btn-sm">
+            <ArrowRightOnRectangleIcon className="h-4 w-4" />
+            Log out
+          </button>
+        </div>
       </header>
       <SideBar initialTab={tab.get('tab')}>
         <AdminTab label="Users">

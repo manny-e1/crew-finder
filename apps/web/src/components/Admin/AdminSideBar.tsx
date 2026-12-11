@@ -23,18 +23,21 @@ const SideBar = ({ children, initialTab }: { children: AdminTabElement[]; initia
   }, [activeTab, location.pathname, navigate]);
 
   return (
-    <div className="flex">
-      <div className="bg-blue-600 w-1/5 flex-none h-screen  text-white">
-        <ul className="pt-10 m-0  space-y-10">
+    <div className="flex flex-col md:flex-row">
+      <nav className="shrink-0 border-b border-line bg-white md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:w-60 md:border-r md:border-b-0">
+        <p className="hidden px-6 pt-6 pb-2 text-xs font-medium uppercase tracking-wide text-ink-muted md:block">
+          Manage
+        </p>
+        <ul className="flex gap-1 overflow-x-auto px-3 py-2 md:flex-col md:overflow-visible md:py-0">
           {children.map((tab) => {
             const label = tab.props.label;
             return (
               <li
-                className={
+                className={`shrink-0 cursor-pointer rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                   slugify(label) === activeTab
-                    ? 'py-3 px-5 my-0 mx-2 font-bold border-r-2 border-gray-100 relative hover:bg-black hover:text-white'
-                    : 'py-3 px-5 my-0 mx-2 cursor-pointer transition duration-200 hover:bg-black hover:text-white'
-                }
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-ink-soft hover:bg-canvas hover:text-ink'
+                }`}
                 onClick={(e) => handleClick(e, label)}
                 key={label}
               >
@@ -43,12 +46,12 @@ const SideBar = ({ children, initialTab }: { children: AdminTabElement[]; initia
             );
           })}
         </ul>
-      </div>
-      <div className="">
+      </nav>
+      <div className="min-w-0 flex-1">
         {children.map((one) => {
           if (slugify(one.props.label) === activeTab)
             return (
-              <div key={one.props.label} className={'py-2 px-3'}>
+              <div key={one.props.label} className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8">
                 {one.props.children}
               </div>
             );

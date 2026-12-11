@@ -1,3 +1,4 @@
+import { ArrowLeftIcon, ChartBarIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
 import { useState } from 'react';
@@ -61,54 +62,60 @@ function ProjectDetailPage() {
     },
   });
 
-  if (isPending) return <p className="mt-10 text-center">Loading project…</p>;
-  if (error) return <p className="mt-10 text-center text-red-600">{projectErrorMessage(error)}</p>;
+  if (isPending) return <p className="page text-center text-sm text-ink-soft">Loading project…</p>;
+  if (error) return <p className="page text-center text-sm text-red-600">{projectErrorMessage(error)}</p>;
 
-  const tabClass = (name: Tab) =>
-    `px-4 py-1 ${tab === name ? 'border-b-2 border-blue-900 font-bold' : 'text-gray-600 hover:bg-slate-100'}`;
+  const tabClass = (name: Tab) => `tab ${tab === name ? 'tab-active' : ''}`;
   const mutationError = [attach, detach, setStatus, remove, destroy].find((m) => m.error)?.error;
 
   return (
-    <main className="mx-auto mt-8 max-w-5xl space-y-5 px-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link className="text-sm text-indigo-700 hover:underline" to="/projects">
-            All projects
-          </Link>
-          <h1 className="text-2xl font-semibold">{project.title}</h1>
-          <p className="text-sm text-gray-600">
-            {label(project.type)}
-            {project.region ? ` · ${project.region}` : ''}
-            {project.startDate ? ` · starts ${new Date(project.startDate).toLocaleDateString()}` : ''}
-          </p>
-          {project.description && <p className="mt-2 text-sm">{project.description}</p>}
-        </div>
-        <div className="flex items-center gap-3">
-          <select
-            className="rounded border p-1 text-sm"
-            value={project.status}
-            disabled={setStatus.isPending}
-            onChange={(e) => setStatus.mutate({ id: project._id, status: e.target.value as typeof project.status })}
-          >
-            {PROJECT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {label(status)}
-              </option>
-            ))}
-          </select>
-          <button
-            className="text-sm text-red-600 hover:underline"
-            onClick={() => {
-              if (window.confirm('Delete this project? Its auditions are kept.')) destroy.mutate(project._id);
-            }}
-          >
-            Delete
-          </button>
+    <main className="page space-y-6">
+      <div className="space-y-4">
+        <Link className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink" to="/projects">
+          <ArrowLeftIcon className="h-4 w-4" />
+          All projects
+        </Link>
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <h1 className="page-title break-words">{project.title}</h1>
+            <p className="page-subtitle">
+              {label(project.type)}
+              {project.region ? ` · ${project.region}` : ''}
+              {project.startDate ? ` · starts ${new Date(project.startDate).toLocaleDateString()}` : ''}
+            </p>
+            {project.description && <p className="mt-3 max-w-2xl text-sm text-ink-soft">{project.description}</p>}
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <select
+              aria-label="Project status"
+              className="input w-auto py-2"
+              value={project.status}
+              disabled={setStatus.isPending}
+              onChange={(e) => setStatus.mutate({ id: project._id, status: e.target.value as typeof project.status })}
+            >
+              {PROJECT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {label(status)}
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn-danger btn-sm py-2"
+              onClick={() => {
+                if (window.confirm('Delete this project? Its auditions are kept.')) destroy.mutate(project._id);
+              }}
+            >
+              <TrashIcon className="h-4 w-4" />
+              Delete
+            </button>
+          </div>
         </div>
       </div>
-      {mutationError && <p className="text-sm text-red-600">{projectErrorMessage(mutationError)}</p>}
+      {mutationError && (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{projectErrorMessage(mutationError)}</p>
+      )}
 
-      <div className="flex border-b">
+      <div className="flex gap-6 border-b border-line">
         <button className={tabClass('auditions')} onClick={() => setTab('auditions')}>
           Auditions
         </button>
@@ -119,19 +126,20 @@ function ProjectDetailPage() {
 
       {tab === 'auditions' ? (
         <section className="space-y-4">
-          {project.posts.length === 0 && <p className="text-sm text-gray-500">No auditions attached yet.</p>}
+          {project.posts.length === 0 && <p className="empty">No auditions attached yet.</p>}
           {project.posts.map((post) => (
-            <div key={post._id} className="space-y-2 rounded-md bg-white p-4 shadow">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link className="font-medium text-indigo-700 hover:underline" to={`/auditions/${post._id}`}>
+            <div key={post._id} className="card-pad space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <Link className="font-semibold text-ink hover:text-brand-700" to={`/auditions/${post._id}`}>
                   {post.title}
                 </Link>
-                <div className="flex gap-4 text-sm">
-                  <Link className="text-indigo-700 hover:underline" to={`/auditions/${post._id}/pipeline`}>
+                <div className="flex flex-wrap gap-2">
+                  <Link className="btn-secondary btn-sm" to={`/auditions/${post._id}/pipeline`}>
+                    <ChartBarIcon className="h-4 w-4" />
                     Pipeline board
                   </Link>
                   <button
-                    className="text-red-600 hover:underline disabled:opacity-50"
+                    className="btn-ghost btn-sm text-red-700 hover:bg-red-50 hover:text-red-700"
                     disabled={detach.isPending}
                     onClick={() => detach.mutate({ projectId: project._id, postId: post._id })}
                   >
@@ -139,12 +147,14 @@ function ProjectDetailPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
-                <span>{post.applicationCount} applications</span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-soft">
+                <span>
+                  <span className="font-medium text-ink">{post.applicationCount}</span> applications
+                </span>
                 {COLUMN_ORDER.filter((status) => post.statusCounts[status]).map((status) => (
-                  <span key={status} className="flex items-center gap-1">
+                  <span key={status} className="inline-flex items-center gap-1.5">
                     <StatusBadge status={status} />
-                    {post.statusCounts[status]}
+                    <span className="font-medium text-ink">{post.statusCounts[status]}</span>
                   </span>
                 ))}
               </div>
@@ -160,9 +170,9 @@ function ProjectDetailPage() {
           )}
         </section>
       ) : (
-        <section className="space-y-6">
+        <section className="space-y-8">
           {!roster ? (
-            <p className="text-center">Loading cast and crew…</p>
+            <p className="py-12 text-center text-sm text-ink-soft">Loading cast and crew…</p>
           ) : (
             <>
               <RosterTable
@@ -177,15 +187,15 @@ function ProjectDetailPage() {
                 removingId={remove.variables?.memberId}
                 onRemove={(memberId) => remove.mutate({ projectId: project._id, memberId })}
               />
-              <section>
-                <h3 className="mb-2 text-base font-medium">Open roles</h3>
+              <section className="space-y-3">
+                <h3 className="section-title">Open roles</h3>
                 {roster.openRoles.length === 0 ? (
-                  <p className="text-sm text-gray-500">Every attached audition has a booking.</p>
+                  <p className="empty py-8">Every attached audition has a booking.</p>
                 ) : (
-                  <ul className="list-inside list-disc text-sm">
+                  <ul className="flex flex-wrap gap-2">
                     {roster.openRoles.map((post) => (
                       <li key={post._id}>
-                        <Link className="text-indigo-700 hover:underline" to={`/auditions/${post._id}/pipeline`}>
+                        <Link className="chip" to={`/auditions/${post._id}/pipeline`}>
                           {post.title}
                         </Link>
                       </li>

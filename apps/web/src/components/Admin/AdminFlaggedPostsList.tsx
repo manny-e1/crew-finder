@@ -13,15 +13,18 @@ function AdminFlaggedPostsList() {
   const reviewMutation = useMutation({ mutationFn: reviewFlag, onSuccess: refresh });
   const rescanMutation = useMutation({ mutationFn: rescanFlags, onSuccess: refresh });
 
-  if (isPending) return <p className="p-4">Loading flagged posts…</p>;
-  if (error) return <p className="p-4 text-red-600">Could not load flagged posts.</p>;
+  if (isPending) return <p className="py-12 text-center text-sm text-ink-soft">Loading flagged posts…</p>;
+  if (error) return <p className="py-12 text-center text-sm text-red-600">Could not load flagged posts.</p>;
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Flagged posts</h2>
+    <section className="space-y-6">
+      <div className="flex max-w-4xl flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="page-title">Flagged posts</h2>
+          <p className="page-subtitle">Posts our scanner thinks may be scams. Add a note before you act.</p>
+        </div>
         <button
-          className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+          className="btn-secondary btn-sm"
           disabled={rescanMutation.isPending}
           onClick={() => rescanMutation.mutate()}
           type="button"
@@ -30,54 +33,53 @@ function AdminFlaggedPostsList() {
         </button>
       </div>
       {rescanMutation.data && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-soft">
           Scanned {rescanMutation.data.scanned} posts, {rescanMutation.data.flagged} flagged.
         </p>
       )}
-      {!flags.length && <p className="rounded bg-white p-5 text-gray-600">No posts are waiting for review.</p>}
+      {!flags.length && <p className="empty max-w-4xl">No posts are waiting for review.</p>}
       {flags.map((flag) => {
         const note = (notes[flag._id] || '').trim();
         const busy = note.length < 5 || reviewMutation.isPending;
         return (
-          <article className="max-w-4xl space-y-3 rounded border bg-white p-5" key={flag._id}>
-            <div className="flex flex-wrap justify-between gap-2">
+          <article className="card-pad max-w-4xl space-y-4" key={flag._id}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-medium">{flag.auditionPost?.title}</p>
-                <p className="text-sm text-gray-600">Posted by {flag.author?.fullName || 'Unknown user'}</p>
+                <p className="font-semibold text-ink">{flag.auditionPost?.title}</p>
+                <p className="text-sm text-ink-soft">Posted by {flag.author?.fullName || 'Unknown user'}</p>
               </div>
-              <p className="text-sm text-gray-500">{new Date(flag.createdAt).toLocaleDateString()}</p>
+              <p className="text-xs text-ink-muted">{new Date(flag.createdAt).toLocaleDateString()}</p>
             </div>
-            <p className="line-clamp-4 whitespace-pre-wrap rounded bg-gray-50 p-3 text-sm">
+            <p className="line-clamp-4 whitespace-pre-wrap rounded-xl bg-canvas p-4 text-sm text-ink">
               {flag.auditionPost?.text}
             </p>
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-2 text-sm">
               {flag.signals.map((signal) => (
-                <li key={signal.code}>
-                  <span
-                    className={`mr-2 rounded px-2 py-0.5 text-xs ${
-                      signal.severity === 'high' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
+                <li key={signal.code} className="flex flex-wrap items-center gap-2 text-ink-soft">
+                  <span className={signal.severity === 'high' ? 'badge-danger' : 'badge-warn'}>
                     {signal.code === 'UPFRONT_FEE' ? 'Asks for money' : 'Off-platform contact'}
                   </span>
-                  “{signal.excerpt}”
+                  <span>“{signal.excerpt}”</span>
                 </li>
               ))}
             </ul>
-            <label className="block text-sm font-medium" htmlFor={`flag-${flag._id}`}>
-              Review note
-            </label>
-            <textarea
-              className="w-full rounded border-gray-300 text-sm"
-              id={`flag-${flag._id}`}
-              maxLength={1000}
-              onChange={(event) => setNotes({ ...notes, [flag._id]: event.target.value })}
-              rows={3}
-              value={notes[flag._id] || ''}
-            />
-            <div className="flex flex-wrap gap-2">
+            <div>
+              <label className="field-label" htmlFor={`flag-${flag._id}`}>
+                Review note
+              </label>
+              <textarea
+                className="input"
+                id={`flag-${flag._id}`}
+                maxLength={1000}
+                onChange={(event) => setNotes({ ...notes, [flag._id]: event.target.value })}
+                rows={3}
+                value={notes[flag._id] || ''}
+              />
+              <p className="field-hint">At least 5 characters.</p>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-line-soft pt-4">
               <button
-                className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+                className="btn-secondary btn-sm"
                 disabled={busy}
                 onClick={() =>
                   reviewMutation.mutate({ flagId: flag._id, decision: 'dismissed', action: 'none', adminNote: note })
@@ -87,7 +89,7 @@ function AdminFlaggedPostsList() {
                 Dismiss
               </button>
               <button
-                className="rounded bg-amber-700 px-3 py-2 text-sm text-white disabled:opacity-50"
+                className="btn btn-sm border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
                 disabled={busy}
                 onClick={() =>
                   reviewMutation.mutate({ flagId: flag._id, decision: 'actioned', action: 'close_post', adminNote: note })
@@ -97,7 +99,7 @@ function AdminFlaggedPostsList() {
                 Close applications
               </button>
               <button
-                className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-50"
+                className="btn-danger btn-sm"
                 disabled={busy}
                 onClick={() => {
                   if (window.confirm('Delete this post and its applications?')) {
@@ -115,7 +117,7 @@ function AdminFlaggedPostsList() {
               </button>
             </div>
             {reviewMutation.error && reviewMutation.variables?.flagId === flag._id && (
-              <p className="text-sm text-red-600">Could not save this review.</p>
+              <p className="field-error">Could not save this review.</p>
             )}
           </article>
         );
