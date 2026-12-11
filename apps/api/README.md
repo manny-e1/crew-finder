@@ -26,13 +26,35 @@ For local development, start the API with:
 npm run dev
 ```
 
-The API connects to `MONGO_DB_LOCAL` before it starts listening. `npm run build` writes JavaScript output to `dist/`.
+The API connects to the Postgres database in `DATABASE_URL` before it starts listening. `npm run build` writes JavaScript output to `dist/`.
 
-Before deploying the application uniqueness index, check the existing `applications` collection for repeated `(auditionPostId, applicantId)` pairs and resolve any duplicates. The index prevents concurrent requests from creating duplicate applications.
+## Database
+
+The schema lives in `src/db/schema.ts` (Drizzle ORM) and the SQL migrations in `drizzle/`. Apply migrations before starting the API, locally and on every deploy:
+
+```sh
+npm run db:migrate
+```
+
+After changing the schema, generate a new migration and commit it:
+
+```sh
+npm run db:generate
+```
+
+`npm run db:studio` opens Drizzle Studio to browse the data. `npx tsx src/scripts/seedDev.ts` resets a database whose name ends in `_dev` and fills it with sample accounts.
+
+### Moving data from MongoDB
+
+`src/scripts/importFromMongo.ts` copies an existing MongoDB database into an empty Postgres database in one transaction. Each ObjectId becomes a uuid with the same hex digits, so references stay intact. Rows with missing references, invalid values or duplicates are skipped and counted in the output.
+
+```sh
+MONGO_IMPORT_URL=mongodb://... DATABASE_URL=postgres://... npx tsx src/scripts/importFromMongo.ts
+```
 
 ## Tests
 
-The Jest setup requires `MONGO_DB_TEST` to point to a separate database whose name ends in `_test`. It refuses to use the configured local or production database. Do not run tests until that database is available.
+The Jest setup requires `DATABASE_URL_TEST` to point to a separate Postgres database whose name ends in `_test`. It refuses to use the configured local or production database, and applies the migrations before the suite runs.
 
 When the isolated test database is configured, run the suite with:
 

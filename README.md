@@ -23,7 +23,7 @@ Use `npm run typecheck` or `npm run build` from the root to check or build both 
 ## Applications
 
 - [`apps/web`](apps/web/README.md) is the Vite, React, and TypeScript client. Run its setup and scripts from `apps/web`.
-- [`apps/api`](apps/api/README.md) is the Express and Mongoose API. Run its setup and scripts from `apps/api`.
+- [`apps/api`](apps/api/README.md) is the Express API, backed by Postgres through Drizzle ORM. Run its setup and scripts from `apps/api`.
 
 The web app reads `VITE_API_URL`; the API reads the environment variables described in `apps/api/.env.example`. Each app can also be installed and run independently from its own directory.
 
@@ -33,13 +33,13 @@ The web app reads `VITE_API_URL`; the API reads the environment variables descri
 
 ## Tests
 
-The API tests need a MongoDB database whose name ends in `_test`. Set `MONGO_DB_TEST` in `apps/api/.env`, then run:
+The API tests need a Postgres database whose name ends in `_test`. Set `DATABASE_URL_TEST` in `apps/api/.env`, then run:
 
 ```sh
 npm test
 ```
 
-CI runs the same suite against a throwaway Mongo service.
+CI runs the same suite against a throwaway Postgres service. Migrations run automatically before the tests.
 
 ## History
 
