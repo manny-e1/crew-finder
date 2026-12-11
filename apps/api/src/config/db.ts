@@ -1,10 +1,10 @@
-import mongoose from 'mongoose';
+import { pool } from '../db/index.js';
 
 const connectDatabase = async () => {
   try {
-    const databaseUrl = process.env.MONGO_DB_LOCAL;
-    if (!databaseUrl) throw new Error('MONGO_DB_LOCAL is not configured');
-    await mongoose.connect(databaseUrl);
+    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
+    const client = await pool.connect();
+    client.release();
   } catch {
     console.error('Database connection failed');
     process.exit(1);
