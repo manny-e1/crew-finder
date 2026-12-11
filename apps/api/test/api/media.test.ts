@@ -1,8 +1,10 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import MediaAssetModel from '../../src/models/mediaAsset.mongoose.js';
+import { eq } from 'drizzle-orm';
+import { randomUUID } from 'crypto';
 import { setMediaStore } from '../../src/utils/uploadMedia.js';
 import { clearDatabase, makeAudition, makeUser } from '../fixtures.js';
+import { count, tables } from '../helpers/db.js';
 import { makeFakeStore, mp4Bytes, pngBytes, wavBytes } from '../helpers/media.js';
 
 const letter = 'I have five years of stage experience and would love to audition.';
@@ -30,7 +32,7 @@ async function applied() {
     const res = await request(app)
       .post('/applications')
       .set('Authorization', applicant.auth)
-      .send({ auditionPostId: post.id, applicationLetter: letter })
+      .send({ auditionPostId: post._id, applicationLetter: letter })
       .expect(201);
     return {
       applicantAuth: applicant.auth,
@@ -38,7 +40,7 @@ async function applied() {
       directorAuth: director.auth,
       thirdAuth: third.auth,
       appId: res.body._id ?? res.body.id,
-      postId: post.id as string,
+      postId: post._id as string,
     };
   })();
   return { applicantAuth, applicantId, directorAuth, thirdAuth, appId, postId };
@@ -83,7 +85,7 @@ test('a fourth reel gives 409 and its asset is destroyed', async () => {
   const user = await makeUser();
   for (let i = 0; i < 3; i += 1) await postReel(user.auth).expect(201);
   await postReel(user.auth).expect(409);
-  expect(await MediaAssetModel.countDocuments()).toBe(3);
+  expect(await count(tables.mediaAssets)).toBe(3);
   expect(fake.destroyed).toEqual([fake.uploaded[3]]);
 });
 
@@ -91,7 +93,7 @@ test('png bytes under an mp4 name give 400', async () => {
   const user = await makeUser();
   await postReel(user.auth, pngBytes()).expect(400);
   expect(fake.uploaded).toHaveLength(0);
-  expect(await MediaAssetModel.countDocuments()).toBe(0);
+  expect(await count(tables.mediaAssets)).toBe(0);
 });
 
 test('a disallowed type gives 400', async () => {
@@ -125,7 +127,7 @@ test('the owner can delete and others get 403', async () => {
   const res = await postReel(owner.auth).expect(201);
   await request(app).delete(`/media/${res.body._id}`).set('Authorization', other.auth).expect(403);
   await request(app).delete(`/media/${res.body._id}`).set('Authorization', owner.auth).expect(200);
-  expect(await MediaAssetModel.countDocuments()).toBe(0);
+  expect(await count(tables.mediaAssets)).toBe(0);
   expect(fake.destroyed).toEqual([fake.uploaded[0]]);
 });
 
@@ -133,7 +135,7 @@ test('self-tape upload and replace destroy the old tape', async () => {
   const { applicantAuth, appId } = await applied();
   await putTape(appId, applicantAuth).expect(200);
   await putTape(appId, applicantAuth).expect(200);
-  expect(await MediaAssetModel.countDocuments({ kind: 'SELF_TAPE' })).toBe(1);
+  expect(await count(tables.mediaAssets, eq(tables.mediaAssets.kind, 'SELF_TAPE'))).toBe(1);
   expect(fake.destroyed).toEqual([fake.uploaded[0]]);
   const res = await request(app)
     .get(`/media/applications/${appId}/self-tape`)
@@ -174,7 +176,7 @@ test('the batch endpoint lists tape application ids for the post owner and admin
   await request(app).get(url).set('Authorization', applicantAuth).expect(403);
   await request(app).get(url).expect(401);
   await request(app)
-    .get('/media/auditions/0123456789abcdef01234567/self-tapes')
+    .get(`/media/auditions/${randomUUID()}/self-tapes`)
     .set('Authorization', directorAuth)
     .expect(404);
   await request(app).get('/media/auditions/nope/self-tapes').set('Authorization', directorAuth).expect(400);

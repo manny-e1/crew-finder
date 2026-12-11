@@ -1,0 +1,20 @@
+export const PROJECT_TYPE = Object.freeze({
+  FILM: 'FILM',
+  SERIES: 'SERIES',
+  COMMERCIAL: 'COMMERCIAL',
+  MUSIC_VIDEO: 'MUSIC_VIDEO',
+  THEATRE: 'THEATRE',
+  OTHER: 'OTHER',
+});
+
+export const PROJECT_STATUS = Object.freeze({
+  DEVELOPMENT: 'DEVELOPMENT',
+  CASTING: 'CASTING',
+  IN_PRODUCTION: 'IN_PRODUCTION',
+  WRAPPED: 'WRAPPED',
+});
+
+export const DEPARTMENT = Object.freeze({
+  CAST: 'CAST',
+  CREW: 'CREW',
+});

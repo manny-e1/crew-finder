@@ -1,5 +1,5 @@
 import { body } from 'express-validator';
-import { DEPARTMENT, PROJECT_STATUS, PROJECT_TYPE } from '../../models/project.mongoose.js';
+import { DEPARTMENT, PROJECT_STATUS, PROJECT_TYPE } from '../../constants/project.constants.js';
 
 const fields = (required: boolean) => {
   const title = required ? body('title') : body('title').optional();
