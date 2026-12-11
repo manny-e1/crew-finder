@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import { useAtom } from 'jotai';
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -16,88 +17,77 @@ function TitleAndDescriptionPage() {
   };
 
   return (
-    <div>
+    <div className="page-narrow">
       <PostSteps step1={true} />
-      <form
-        className="px-5 md:max-w-4xl md:mx-auto md:mt-20 mt-10"
-        onSubmit={submitHandler}
-      >
-        <div className="mb-3">
-          <label
-            htmlFor="title"
-            className="block text sm font-medium text-gray-700"
-          >
-            Write a title for your job post
+      <div className="mb-6">
+        <h1 className="page-title">Post a role</h1>
+        <p className="page-subtitle">
+          Start with a clear title and a short description of what you need.
+        </p>
+      </div>
+      <form className="card-pad space-y-6" onSubmit={submitHandler}>
+        <div>
+          <label htmlFor="title" className="field-label">
+            Role title
           </label>
-
-          <div className="mt-2">
-            <input
-              className="w-full border-gray-300  rounded-lg shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-              type="text"
-              name="title"
-              id="title"
-              autoComplete="title"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
+          <input
+            className="input"
+            type="text"
+            name="title"
+            id="title"
+            autoComplete="title"
+            placeholder="e.g. Lead actress for a short drama film"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
           {title.length <= 0 && (
-            <div className="text-sm py-3 space-y-2">
-              <p className="font-medium">Example titles </p>
-              <ul className="list-disc list-inside font-light">
-                <li className="pl-3 ">
-                  UX/UI designer to bring website mockup and prototype to life
+            <div className="mt-3 rounded-xl bg-canvas px-4 py-3 text-sm">
+              <p className="font-medium text-ink">Example titles</p>
+              <ul className="mt-1.5 list-inside list-disc space-y-1 text-ink-soft">
+                <li>
+                  Lead actor for a feature drama shooting in Bahir Dar
                 </li>
-                <li className="pl-3">
-                  Video editor needed to create whiteboard explainer video
+                <li>
+                  Sound recordist for a three day commercial shoot in Addis
                 </li>
               </ul>
             </div>
           )}
         </div>
 
-        <div className="mb-3 space-y-2">
-          <label
-            htmlFor="text"
-            className="block text sm font-medium text-gray-700"
-          >
+        <div>
+          <label htmlFor="description" className="field-label">
             Description
           </label>
-          <p className="text-sm font-light">
+          <p className="mb-2 text-sm text-ink-soft">
             This is how talent figures out what you need and why you’re great to
             work with! Include your expectations about the task or deliverable,
             what you’re looking for in a work relationship, and anything unique
             about your project, team, or company.
           </p>
-          <div className="mt-2">
-            <textarea
-              className="w-full border-gray-300  rounded-lg shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-              name="text"
-              id="description"
-              rows={10}
-              autoComplete="description"
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
+          <textarea
+            className="input"
+            name="text"
+            id="description"
+            rows={10}
+            autoComplete="description"
+            required
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          <p className="field-hint">
+            Use at least 11 characters for the title and 21 for the description.
+          </p>
         </div>
-        <div className="mt-2 flex items-center justify-end">
+        <div className="flex items-center justify-end border-t border-line-soft pt-5">
           <button
             type="submit"
-            className="w-48 py-2 px-4 
-            
-                                    border border-transparent rounded-full shadow-sm 
-                                    font-medium text-white 
-                                    bg-indigo-500
-                                    disabled:opacity-50
-                                    text-md"
+            className="btn-primary w-full sm:w-auto"
             disabled={title.length <= 10 || description.length <= 20}
           >
             Continue
+            <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </form>

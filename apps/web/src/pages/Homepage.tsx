@@ -1,12 +1,43 @@
 import { ChangeEvent, useState } from 'react';
-import { NavLink, Outlet, useSearchParams } from 'react-router-dom';
-import Select from 'react-select';
+import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import Select, { StylesConfig } from 'react-select';
+import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import { RegionDropdown } from 'react-country-region-selector';
 import { slugify } from '../util/slugify';
 import { Gender, Talent } from '../enums/enums';
+import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
+
+const selectStyles: StylesConfig<{ value: Talent; label: string }, true> = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: 42,
+    borderRadius: 12,
+    borderColor: state.isFocused ? '#1f7a5c' : '#e4e8e5',
+    boxShadow: state.isFocused ? '0 0 0 2px #e3f1eb' : 'none',
+    fontSize: 14,
+    '&:hover': { borderColor: state.isFocused ? '#1f7a5c' : '#8a948f' },
+  }),
+  placeholder: (base) => ({ ...base, color: '#8a948f' }),
+  input: (base) => ({ ...base, 'input:focus': { boxShadow: 'none' } }),
+  multiValue: (base) => ({ ...base, borderRadius: 9999, backgroundColor: '#e3f1eb' }),
+  multiValueLabel: (base) => ({ ...base, color: '#0b4a37', fontSize: 12, paddingLeft: 8 }),
+  multiValueRemove: (base) => ({
+    ...base,
+    borderRadius: 9999,
+    color: '#0b4a37',
+    ':hover': { backgroundColor: '#c4e2d5', color: '#08382a' },
+  }),
+  menu: (base) => ({ ...base, borderRadius: 12, overflow: 'hidden', fontSize: 14 }),
+  option: (base, state) => ({
+    ...base,
+    backgroundColor: state.isFocused ? '#eef7f3' : 'white',
+    color: '#14211b',
+  }),
+};
 
 function Homepage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { pathname } = useLocation();
 
   const options = Object.values(Talent).map((value) => ({
     value,
@@ -42,259 +73,195 @@ function Homepage() {
 
   const [hidden, setHidden] = useState('hidden');
 
+  const applicationRanges = ['0-10', '10-20', '20-30', '30+'];
+  const changeApplicationCount = (value: string) =>
+    updateFilters(
+      ['applicationCount[gte]', 'applicationCount[lte]'],
+      value === '30+'
+        ? { 'applicationCount[gte]': value.replace('+', '') }
+        : {
+            'applicationCount[gte]': value.split('-')[0],
+            'applicationCount[lte]': value.split('-')[1],
+          }
+    );
+
   return (
-    <div>
-      <main className="mx-auto h-screen max-w-7xl">
-        <section
-          className="cursor-pointer text-center text-xl lg:hidden"
-          onClick={(e) =>
+    <div className="page">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">Find your next role</h1>
+          <p className="page-subtitle">
+            Casting calls and crew jobs from productions near you.
+          </p>
+        </div>
+        <button
+          className="btn-secondary self-start lg:hidden"
+          onClick={() =>
             hidden === 'hidden' ? setHidden('flex') : setHidden('hidden')
           }
+          type="button"
         >
-          Filters
-        </section>
-        <div className="mt-8 flex flex-wrap lg:space-x-6">
-          <section
-            className={
-              'mb-5 h-full w-full pt-5 md:rounded-2xl lg:w-2/6 ' +
-              hidden +
-              ' bg-white px-5 lg:inline-block lg:justify-end '
-            }
-          >
-            <h2 className="hidden justify-center text-3xl lg:flex">Filters</h2>
-            <form className="flex w-full justify-center">
-              <div className="space-y-6 py-10">
-                <div>
-                  <label
-                    className="block text-sm font-medium text-gray-700"
-                    htmlFor="sort"
-                  >
-                    Sort by
-                  </label>
-                  <select
-                    className="mt-1 w-full rounded border-gray-300 lg:w-64"
-                    id="sort"
-                    onChange={(event) =>
-                      updateFilters(['sort'], { sort: event.target.value })
+          <AdjustmentsHorizontalIcon aria-hidden="true" className="h-4 w-4" />
+          {hidden === 'hidden' ? 'Show filters' : 'Hide filters'}
+        </button>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+        <aside className={`card-pad flex-col lg:sticky lg:top-24 lg:flex ${hidden}`}>
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="section-title">Filters</h2>
+            <button
+              className="text-sm font-medium text-brand-600 hover:text-brand-700"
+              onClick={() => setSearchParams(new URLSearchParams())}
+              type="button"
+            >
+              Clear all
+            </button>
+          </div>
+          <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
+            <div>
+              <label className="field-label" htmlFor="sort">
+                Sort by
+              </label>
+              <select
+                className="input"
+                id="sort"
+                onChange={(event) =>
+                  updateFilters(['sort'], { sort: event.target.value })
+                }
+                value={sort}
+              >
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="applications">Most applications</option>
+              </select>
+            </div>
+            <div>
+              <label className="field-label" htmlFor="catagory">
+                Talents
+              </label>
+              <Select
+                inputId="catagory"
+                options={options}
+                isMulti
+                placeholder="Any talent"
+                styles={selectStyles}
+                value={options.filter((option) =>
+                  talents.includes(option.value)
+                )}
+                onChange={(e) =>
+                  updateFilters(
+                    ['talents[in]'],
+                    {
+                      'talents[in]': Array.isArray(e)
+                        ? e.map((option: Options) => option.value).join(',')
+                        : '',
                     }
-                    value={sort}
-                  >
-                    <option value="newest">Newest</option>
-                    <option value="oldest">Oldest</option>
-                    <option value="applications">Most applications</option>
-                  </select>
-                </div>
-                <div>
+                  )
+                }
+              />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="location">
+                Region
+              </label>
+              <RegionDropdown
+                id="location"
+                disableWhenEmpty={false}
+                countryValueType="short"
+                className="input"
+                defaultOptionLabel="Any region"
+                country="ET"
+                value={region}
+                onChange={(value) =>
+                  updateFilters(['region'], { region: value })
+                }
+              />
+            </div>
+            <fieldset>
+              <legend className="field-label">Applications so far</legend>
+              <div className="flex flex-wrap gap-2">
+                {applicationRanges.map((range) => (
                   <label
-                    htmlFor="catagory"
-                    className="text sm block font-medium text-gray-700"
+                    key={range}
+                    className={`chip has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300 ${
+                      applicationCount === range ? 'chip-active' : ''
+                    }`}
                   >
-                    Catagory
-                  </label>
-                  <div className="mt-1">
-                    <Select
-                      options={options}
-                      className="w-full lg:w-64"
-                      isMulti
-                      value={options.filter((option) =>
-                        talents.includes(option.value)
-                      )}
-                      onChange={(e) =>
-                        updateFilters(
-                          ['talents[in]'],
-                          {
-                            'talents[in]': Array.isArray(e)
-                              ? e.map((option: Options) => option.value).join(',')
-                              : '',
-                          }
-                        )
+                    <input
+                      type="radio"
+                      className="sr-only"
+                      name="radio"
+                      value={range}
+                      checked={applicationCount === range}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                        changeApplicationCount(e.target.value)
                       }
                     />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="location"
-                    className="text sm block font-medium text-gray-700"
-                  >
-                    Location
+                    {range.replace('-', '–')}
                   </label>
-                  <div className="mt-1">
-                    <RegionDropdown
-                      disableWhenEmpty={false}
-                      countryValueType="short"
-                      className='block appearance-none lg:w-64 w-full bg-gray-200 border border-gray-200 text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500"'
-                      country="ET"
-                      value={region}
-                      onChange={(value) =>
-                        updateFilters(['region'], { region: value })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="application-count"
-                    className="text sm block font-medium text-gray-700"
-                  >
-                    Application Count
-                  </label>
-                  <div className="mt-1 flex lg:inline-block">
-                    <div>
-                      <label className="inline-flex items-center">
-                        <input
-                          type="radio"
-                          className="form-radio"
-                          name="radio"
-                          value="0-10"
-                          checked={applicationCount === '0-10'}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            updateFilters(
-                              ['applicationCount[gte]', 'applicationCount[lte]'],
-                              {
-                                'applicationCount[gte]': e.target.value.split('-')[0],
-                                'applicationCount[lte]': e.target.value.split('-')[1],
-                              }
-                            )
-                          }
-                        />
-                        <p className="mx-2">0 - 10</p>
-                      </label>
-                    </div>
-                    <div>
-                      <label className="inline-flex items-center">
-                        <input
-                          type="radio"
-                          className="form-radio"
-                          name="radio"
-                          value="10-20"
-                          checked={applicationCount === '10-20'}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            updateFilters(
-                              ['applicationCount[gte]', 'applicationCount[lte]'],
-                              {
-                                'applicationCount[gte]': e.target.value.split('-')[0],
-                                'applicationCount[lte]': e.target.value.split('-')[1],
-                              }
-                            )
-                          }
-                        />
-                        <p className="mx-2">10 - 20</p>
-                      </label>
-                    </div>
-                    <div>
-                      <label className="inline-flex items-center">
-                        <input
-                          type="radio"
-                          className="form-radio"
-                          name="radio"
-                          value="20-30"
-                          checked={applicationCount === '20-30'}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            updateFilters(
-                              ['applicationCount[gte]', 'applicationCount[lte]'],
-                              {
-                                'applicationCount[gte]': e.target.value.split('-')[0],
-                                'applicationCount[lte]': e.target.value.split('-')[1],
-                              }
-                            )
-                          }
-                        />
-                        <p className="mx-2">20 - 30</p>
-                      </label>
-                    </div>
-                    <div>
-                      <label className="inline-flex items-center">
-                        <input
-                          type="radio"
-                          className="form-radio"
-                          name="radio"
-                          value="30+"
-                          checked={applicationCount === '30+'}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            updateFilters(
-                              ['applicationCount[gte]', 'applicationCount[lte]'],
-                              { 'applicationCount[gte]': e.target.value.replace('+', '') }
-                            )
-                          }
-                        />
-                        <p className="mx-2">30+</p>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="gender"
-                    className="text sm block font-medium text-gray-700"
-                  >
-                    Gender
-                  </label>
-                  <div className="mt-1 flex lg:inline-block">
-                    {items.map((item) => (
-                      <div key={item}>
-                        <label className="inline-flex items-center">
-                          <input
-                            type="checkbox"
-                            checked={genders.includes(item)}
-                            onChange={() => {
-                              const nextGenders = new Set(genders);
-                              if (nextGenders.has(item)) nextGenders.delete(item);
-                              else nextGenders.add(item);
-                              updateFilters(
-                                ['gender[in]'],
-                                { 'gender[in]': [...nextGenders].join(',') }
-                              );
-                            }}
-                          />
-                          <p className="mx-2">{item}</p>
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <button
-                  className="text-sm text-indigo-600 underline"
-                  onClick={() => setSearchParams(new URLSearchParams())}
-                  type="button"
-                >
-                  Clear filters
-                </button>
+                ))}
               </div>
-            </form>
-          </section>
-          <section className="w-full bg-white pt-5 md:mx-2  md:rounded-2xl lg:w-3/6">
-            <ul className="flex justify-center gap-8">
-              {['Recent', 'For You'].map((tab) => (
-                <li key={tab}>
-                  <NavLink
-                    to={{
-                      pathname: slugify(tab),
-                      search: queryString ? `?${queryString}` : '',
-                    }}
-                    className={({ isActive, isPending }) =>
-                      ` px-5 ${
-                        isActive
-                          ? 'border-b-2 border-blue-500 pb-1 font-bold text-blue-500'
-                          : isPending
-                          ? 'border-b-2 border-blue-200 '
-                          : ''
-                      }`
-                    }
+            </fieldset>
+            <fieldset>
+              <legend className="field-label">Gender</legend>
+              <div className="flex flex-wrap gap-2">
+                {items.map((item) => (
+                  <label
+                    key={item}
+                    className={`chip has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300 ${
+                      genders.includes(item) ? 'chip-active' : ''
+                    }`}
                   >
-                    {tab}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-            <Outlet />
-          </section>
-          <section className="hidden w-1/6 lg:flex "></section>
-        </div>
-      </main>
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={genders.includes(item)}
+                      onChange={() => {
+                        const nextGenders = new Set(genders);
+                        if (nextGenders.has(item)) nextGenders.delete(item);
+                        else nextGenders.add(item);
+                        updateFilters(
+                          ['gender[in]'],
+                          { 'gender[in]': [...nextGenders].join(',') }
+                        );
+                      }}
+                    />
+                    {capitalizeFirstLetter(item)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </form>
+        </aside>
+        <section className="min-w-0">
+          <nav
+            aria-label="Feed"
+            className="mb-4 inline-flex rounded-full border border-line bg-white p-1"
+          >
+            {['Recent', 'For You'].map((tab) => (
+              <NavLink
+                key={tab}
+                to={{
+                  pathname: slugify(tab),
+                  search: queryString ? `?${queryString}` : '',
+                }}
+                className={({ isActive, isPending }) =>
+                  `rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                    isActive || (tab === 'Recent' && pathname === '/')
+                      ? 'bg-brand-600 text-white'
+                      : isPending
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'text-ink-soft hover:text-ink'
+                  }`
+                }
+              >
+                {tab === 'For You' ? 'For you' : tab}
+              </NavLink>
+            ))}
+          </nav>
+          <Outlet />
+        </section>
+      </div>
     </div>
   );
 }

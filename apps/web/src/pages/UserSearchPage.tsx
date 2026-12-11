@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { getUsers, IUser } from '../services/userService';
 import { useQuery } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
+import Loader from '../components/Loader';
 
 function UserSearchPage() {
   const location = useLocation();
@@ -43,70 +44,101 @@ function UserSearchPage() {
     [users, min, max, region, sex]
   );
 
-  if (isPending)
-    return <p className="flex justify-center py-8">Loading talent...</p>;
-  if (error)
+  const renderResults = () => {
+    if (isPending) return <Loader />;
+    if (error)
+      return (
+        <p className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {(error as import('axios').AxiosError<any>).response?.data.message || error.message}
+        </p>
+      );
+    if (!filteredUsers?.length)
+      return (
+        <div className="empty">
+          <p className="font-medium text-ink">No talent profiles match these filters</p>
+          <p className="mt-1">Try a wider age range or clear the region and gender.</p>
+        </div>
+      );
     return (
-      <p className="flex justify-center py-8 text-red-600">
-        {(error as import('axios').AxiosError<any>).response?.data.message || error.message}
-      </p>
+      <div className="space-y-4">
+        {filteredUsers.map((user: IUser) => (
+          <UsersList key={user._id} user={user} />
+        ))}
+      </div>
     );
+  };
 
   return (
-    <div>
-      <div className="mt-5 flex justify-center space-x-5">
-        <div className="flex space-x-2">
-          <label htmlFor="minAge">Age:</label>
-          <input
-            id="minAge"
-            aria-label="Minimum age"
-            className="h-7 w-20"
-            type="number"
-            placeholder="min"
-            value={min}
-            onChange={(e) => setMin(+e.target.value)}
-          />
-          <input
-            aria-label="Maximum age"
-            className="h-7 w-20"
-            type="number"
-            placeholder="max"
-            value={max}
-            onChange={(e) =>
-              setMax(e.target.value === '' ? 80 : +e.target.value)
-            }
-          />
+    <div className="page">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-6">
+          <h1 className="page-title">Talent search</h1>
+          <p className="page-subtitle">
+            {search ? (
+              <>
+                Results for <span className="font-medium text-ink">“{search}”</span>
+                {filteredUsers && ` · ${filteredUsers.length} found`}
+              </>
+            ) : (
+              'Find actors and crew for your next production.'
+            )}
+          </p>
         </div>
-        <div className="flex space-x-2">
-          <label htmlFor="userRegion">Region:</label>
-          <input
-            id="userRegion"
-            className="h-7 w-24"
-            type="text"
-            placeholder="region"
-            onChange={(e) => setRegion(e.target.value)}
-          />
+        <div className="card-pad mb-6 grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="field-label" htmlFor="minAge">
+              Age
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="minAge"
+                aria-label="Minimum age"
+                className="input"
+                type="number"
+                placeholder="Min"
+                value={min}
+                onChange={(e) => setMin(+e.target.value)}
+              />
+              <span className="text-ink-muted">–</span>
+              <input
+                aria-label="Maximum age"
+                className="input"
+                type="number"
+                placeholder="Max"
+                value={max}
+                onChange={(e) =>
+                  setMax(e.target.value === '' ? 80 : +e.target.value)
+                }
+              />
+            </div>
+          </div>
+          <div>
+            <label className="field-label" htmlFor="userRegion">
+              Region
+            </label>
+            <input
+              id="userRegion"
+              className="input"
+              type="text"
+              placeholder="e.g. Addis Ababa"
+              onChange={(e) => setRegion(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="userGender">
+              Gender
+            </label>
+            <input
+              id="userGender"
+              className="input"
+              type="text"
+              placeholder="e.g. Female"
+              onChange={(e) => setSex(e.target.value)}
+            />
+          </div>
         </div>
-        <div className="flex space-x-2">
-          <label htmlFor="userGender">Gender:</label>
-          <input
-            id="userGender"
-            className="h-7 w-20"
-            type="text"
-            placeholder="male"
-            onChange={(e) => setSex(e.target.value)}
-          />
-        </div>
+        {renderResults()}
       </div>
-      {filteredUsers?.length ? (
-        filteredUsers.map((user: IUser) => (
-          <UsersList key={user._id} user={user} />
-        ))
-      ) : (
-        <p className="py-8 text-center text-gray-600">
-          No talent profiles match these filters.
-        </p>
-      )}
     </div>
   );
 }

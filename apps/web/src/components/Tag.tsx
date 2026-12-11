@@ -1,4 +1,6 @@
+import { PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Language, Talent } from '../enums/enums';
+import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 
 export type AddAndRemoveTagType = Language | Talent;
 
@@ -11,29 +13,28 @@ function Tag({
   text: AddAndRemoveTagType;
   addTag?: (tag: AddAndRemoveTagType) => void;
 }) {
-  return (
-    <div
-      className="mr-2 mt-2 flex  items-center rounded-full
-        bg-gray-400 px-3"
+  const label = capitalizeFirstLetter(text);
+
+  return removeTag ? (
+    <button
+      aria-label={`Remove ${label}`}
+      className="chip chip-active"
+      onClick={() => removeTag(text)}
+      type="button"
     >
-      <div className="text-sm text-white">{text}</div>
-      {removeTag ? (
-        <div
-          className="text-md ml-2 cursor-pointer border-l pl-1 text-white"
-          onClick={() => removeTag(text)}
-        >
-          X
-        </div>
-      ) : (
-        <div
-          className="text-md ml-2 cursor-pointer border-l pl-1 text-white"
-          onClick={() => addTag!(text)}
-        >
-          {' '}
-          <p className="text-xl">+</p>
-        </div>
-      )}
-    </div>
+      {label}
+      <XMarkIcon aria-hidden="true" className="h-3.5 w-3.5" />
+    </button>
+  ) : (
+    <button
+      aria-label={`Add ${label}`}
+      className="chip"
+      onClick={() => addTag!(text)}
+      type="button"
+    >
+      <PlusIcon aria-hidden="true" className="h-3.5 w-3.5" />
+      {label}
+    </button>
   );
 }
 

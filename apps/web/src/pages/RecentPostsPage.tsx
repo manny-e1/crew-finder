@@ -6,6 +6,7 @@ import {
   IAuditionPostPage,
 } from '../services/auditionPostService';
 import ResultsPagination from '../components/ResultsPagination';
+import Loader from '../components/Loader';
 
 function RecentPostsPage() {
   const [searchParams] = useSearchParams();
@@ -18,14 +19,24 @@ function RecentPostsPage() {
     refetchOnWindowFocus: false
   });
 
-  if (isPending) return <p className="py-8 text-center">Loading auditions...</p>;
-  if (error) return <p className="py-8 text-center">{error.message}</p>;
+  if (isPending) return <Loader />;
+  if (error)
+    return (
+      <p className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {error.message}
+      </p>
+    );
   if (!data || data.items.length === 0) {
-    return <p className="py-8 text-center">No auditions match these filters.</p>;
+    return (
+      <div className="empty">
+        <p className="font-medium text-ink">No roles match these filters</p>
+        <p className="mt-1">Try widening your filters or clearing them.</p>
+      </div>
+    );
   }
 
   return (
-    <div className="py-2 px-3">
+    <div className="space-y-4">
       {data.items.map((auditionPost) => (
         <PostCard key={auditionPost._id} auditionPost={auditionPost} />
       ))}

@@ -5,6 +5,7 @@ import {
   getPersonalizedAuditionPosts,
   IAuditionPost,
 } from '../services/auditionPostService';
+import Loader from '../components/Loader';
 
 const personalizedAuditionPostQuery = () => ({
   queryKey: ['auditionPost'],
@@ -46,22 +47,24 @@ function PersonalizedPostsPage() {
   });
 
   if (loaderData.error) {
-    return <p className="py-8 text-center text-red-600">{loaderData.error}</p>;
+    return <p className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loaderData.error}</p>;
   }
-  if (isPending)
-    return <p className="py-8 text-center">Loading auditions...</p>;
+  if (isPending) return <Loader />;
   if (error)
-    return <p className="py-8 text-center text-red-600">{error.message}</p>;
+    return <p className="rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error.message}</p>;
   if (!data?.length) {
     return (
-      <p className="py-8 text-center">
-        No personalized auditions match your profile yet.
-      </p>
+      <div className="empty">
+        <p className="font-medium text-ink">Nothing for you just yet</p>
+        <p className="mt-1">
+          No roles match your profile yet. Add more talents to your profile to see better matches.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="py-2 px-3">
+    <div className="space-y-4">
       {data?.map((auditionPost) => (
         <PostCard key={auditionPost._id} auditionPost={auditionPost} />
       ))}

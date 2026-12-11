@@ -1,4 +1,6 @@
+import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { useAtom } from 'jotai';
+import { Link } from 'react-router-dom';
 import { MouseEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { talentsAtom } from '../atoms/localStorageAtoms';
@@ -29,48 +31,54 @@ function TalentsPage() {
   };
 
   return (
-    <div>
+    <div className="page-narrow">
       <PostSteps step1={true} step2={true} />
-      <div className="mt-10 px-5 md:mx-auto md:mt-20 md:max-w-4xl">
-        <div className="mb-3">
-          <label htmlFor="text" className="block text-lg font-medium">
-            What type of talents does this job requires?
-          </label>
-          <div className="mt-1">
-            {tags.length > 0 && (
-              <p className="text-size-sm pt-2 text-gray-600">
-                Selected talents
-              </p>
-            )}
-            <div className="mb-5 flex flex-wrap">
+      <div className="mb-6">
+        <h1 className="page-title">Which talents do you need?</h1>
+        <p className="page-subtitle">
+          Pick every role this job is open to. Talent with these skills will see it first.
+        </p>
+      </div>
+      <div className="card-pad space-y-6">
+        <div>
+          <p className="field-label">
+            Selected talents{tags.length > 0 && ` (${tags.length})`}
+          </p>
+          {tags.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
               {tags?.map((tag) => (
-                <Tag text={tag} removeTag={removeTag} />
+                <Tag key={tag} text={tag} removeTag={removeTag} />
               ))}
             </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-ink-muted">
+              Nothing selected yet. Choose at least one talent below.
+            </p>
+          )}
+        </div>
+
+        <div>
+          <p className="field-label">All talents</p>
+          <div className="flex flex-wrap gap-2">
+            {catagories?.map((catagory) => (
+              <Tag key={catagory} text={catagory} addTag={addTag} />
+            ))}
           </div>
         </div>
 
-        <div className="mb-5 flex flex-wrap">
-          {catagories?.map((catagory) => (
-            <Tag text={catagory} addTag={addTag} />
-          ))}
-        </div>
-
-        <div className="mt-2 flex items-center justify-end">
+        <div className="flex flex-col-reverse gap-3 border-t border-line-soft pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <Link className="btn-ghost" to="/post/title-description">
+            <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
+            Back
+          </Link>
           <button
             type="submit"
-            className="text-md w-48 rounded-full      
-              border border-transparent bg-indigo-600 py-2 
-              px-4 font-medium text-white 
-              shadow-sm
-              hover:bg-indigo-700 
-              focus:outline-none focus:ring-2 focus:ring-indigo-500 
-              focus:ring-offset-2
-              disabled:opacity-50"
+            className="btn-primary"
             disabled={tags.length <= 0}
             onClick={submitHandler}
           >
             Continue
+            <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </div>

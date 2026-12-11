@@ -1,3 +1,4 @@
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useSearchParams } from 'react-router-dom';
 
 function ResultsPagination({
@@ -18,25 +19,30 @@ function ResultsPagination({
   };
 
   return (
-    <nav aria-label="Audition result pages" className="flex justify-center gap-4 py-6">
+    <nav
+      aria-label="Audition result pages"
+      className="flex items-center justify-between gap-4 pt-4"
+    >
       <button
-        className="rounded border px-3 py-1 disabled:opacity-40"
+        className="btn-secondary btn-sm"
         disabled={page <= 1}
         onClick={() => changePage(page - 1)}
         type="button"
       >
+        <ChevronLeftIcon aria-hidden="true" className="h-4 w-4" />
         Previous
       </button>
-      <span className="py-1 text-sm text-gray-600">
+      <span className="text-sm text-ink-muted">
         Page {page} of {pageCount}
       </span>
       <button
-        className="rounded border px-3 py-1 disabled:opacity-40"
+        className="btn-secondary btn-sm"
         disabled={page >= pageCount}
         onClick={() => changePage(page + 1)}
         type="button"
       >
         Next
+        <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
       </button>
     </nav>
   );
