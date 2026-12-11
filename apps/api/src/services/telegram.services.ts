@@ -1,14 +1,13 @@
 import crypto from 'crypto';
-import mongoose from 'mongoose';
+import { and, eq, gt, lte, ne, or, sql } from 'drizzle-orm';
 import type {
   TelegramLinkTokenDto,
   TelegramStatusDto,
 } from '@crew-finder/contracts';
+import { db } from '../db/index.js';
+import { auditionPosts, telegramLinkTokens, telegramLinks, users } from '../db/schema.js';
+import { isId } from '../db/shape.js';
 import { on } from '../events.js';
-import AuditionPostModel from '../models/auditionPost.mongoose.js';
-import TelegramLinkModel from '../models/telegramLink.mongoose.js';
-import TelegramLinkTokenModel from '../models/telegramLinkToken.mongoose.js';
-import UserModel from '../models/user.mongoose.js';
 import { ErrorResponse } from '../utils/errorResponse.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { hashToken } from '../utils/generateToken.js';
@@ -88,7 +87,7 @@ async function sendMessage(
       ...extra,
     });
     if (result.status === 403) {
-      await TelegramLinkModel.deleteOne({ chatId });
+      await db.delete(telegramLinks).where(eq(telegramLinks.chatId, chatId));
       return false;
     }
     if (!result.ok) {
@@ -103,7 +102,12 @@ async function sendMessage(
 
 async function getTelegramStatus(userId: string): Promise<TelegramStatusDto> {
   const configured = isTelegramConfigured();
-  const linked = Boolean(await TelegramLinkModel.exists({ user: userId }));
+  const [link] = await db
+    .select({ _id: telegramLinks._id })
+    .from(telegramLinks)
+    .where(eq(telegramLinks.user, userId))
+    .limit(1);
+  const linked = Boolean(link);
   return configured
     ? { configured, linked, botUsername: process.env.TELEGRAM_BOT_USERNAME }
     : { configured, linked };
@@ -112,17 +116,21 @@ async function getTelegramStatus(userId: string): Promise<TelegramStatusDto> {
 async function createLinkToken(userId: string): Promise<TelegramLinkTokenDto> {
   assertConfigured();
   const token = crypto.randomBytes(16).toString('hex');
-  await TelegramLinkTokenModel.deleteMany({ user: userId });
-  await TelegramLinkTokenModel.create({
-    user: userId,
-    tokenHash: hashToken(token),
-    expiresAt: new Date(Date.now() + LINK_TOKEN_TTL_MS),
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(telegramLinkTokens)
+      .where(or(eq(telegramLinkTokens.user, userId), lte(telegramLinkTokens.expiresAt, sql`now()`)));
+    await tx.insert(telegramLinkTokens).values({
+      user: userId,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + LINK_TOKEN_TTL_MS),
+    });
   });
   return { url: `https://t.me/${process.env.TELEGRAM_BOT_USERNAME}?start=${token}` };
 }
 
 async function unlinkTelegram(userId: string) {
-  await TelegramLinkModel.deleteOne({ user: userId });
+  await db.delete(telegramLinks).where(eq(telegramLinks.user, userId));
 }
 
 function verifyWebhookSecret(header: unknown) {
@@ -138,16 +146,29 @@ function verifyWebhookSecret(header: unknown) {
 }
 
 async function linkChat(token: string, chatId: string) {
-  const record = await TelegramLinkTokenModel.findOneAndDelete({
-    tokenHash: hashToken(token),
-    expiresAt: { $gt: new Date() },
+  return db.transaction(async (tx) => {
+    const [record] = await tx
+      .delete(telegramLinkTokens)
+      .where(
+        and(
+          eq(telegramLinkTokens.tokenHash, hashToken(token)),
+          gt(telegramLinkTokens.expiresAt, sql`now()`)
+        )
+      )
+      .returning({ user: telegramLinkTokens.user });
+    if (!record) return false;
+    const [user] = await tx
+      .select({ _id: users._id })
+      .from(users)
+      .where(and(eq(users._id, record.user), eq(users.isActive, true)))
+      .limit(1);
+    if (!user) return false;
+    await tx
+      .delete(telegramLinks)
+      .where(or(eq(telegramLinks.user, record.user), eq(telegramLinks.chatId, chatId)));
+    await tx.insert(telegramLinks).values({ user: record.user, chatId, linkedAt: new Date() });
+    return true;
   });
-  if (!record) return false;
-  const user = await UserModel.exists({ _id: record.user, isActive: true });
-  if (!user) return false;
-  await TelegramLinkModel.deleteMany({ $or: [{ user: record.user }, { chatId }] });
-  await TelegramLinkModel.create({ user: record.user, chatId, linkedAt: new Date() });
-  return true;
 }
 
 async function handleTelegramUpdate(update: TelegramUpdate) {
@@ -177,7 +198,7 @@ async function handleTelegramUpdate(update: TelegramUpdate) {
     return;
   }
   if (name === '/stop') {
-    await TelegramLinkModel.deleteOne({ chatId: chat });
+    await db.delete(telegramLinks).where(eq(telegramLinks.chatId, chat));
     await sendMessage(
       chat,
       'Alerts are off. Connect again from your Crew Finder profile whenever you like.'
@@ -186,59 +207,26 @@ async function handleTelegramUpdate(update: TelegramUpdate) {
 }
 
 // Linked, active users whose talent, gender and region match the post, excluding the author.
-async function findRecipients(post: {
-  author: unknown;
-  talents: string[];
-  gender: string[];
-  region: string;
-}) {
+async function findRecipients(post: { _id: string; region: string }) {
   const postRegion = post.region.trim().toLowerCase();
   if (!postRegion) return [];
-  const userRegion = { $toLower: { $trim: { input: { $ifNull: ['$u.address.region', ''] } } } };
-  return TelegramLinkModel.aggregate<{ chatId: string }>([
-    { $match: { user: { $ne: new mongoose.Types.ObjectId(String(post.author)) } } },
-    {
-      $lookup: {
-        from: UserModel.collection.name,
-        localField: 'user',
-        foreignField: '_id',
-        as: 'u',
-      },
-    },
-    { $unwind: '$u' },
-    {
-      $match: {
-        'u.isActive': true,
-        'u.gender': { $in: post.gender },
-        $or: [
-          { 'u.talent': { $in: post.talents } },
-          { 'u.otherTalents': { $in: post.talents } },
-        ],
-      },
-    },
-    {
-      $match: {
-        $expr: {
-          $let: {
-            vars: { r: userRegion },
-            in: {
-              $and: [
-                { $gt: [{ $strLenCP: '$$r' }, 0] },
-                {
-                  $or: [
-                    { $gte: [{ $indexOfCP: [postRegion, '$$r'] }, 0] },
-                    { $gte: [{ $indexOfCP: ['$$r', postRegion] }, 0] },
-                  ],
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-    { $limit: MAX_RECIPIENTS },
-    { $project: { _id: 0, chatId: 1 } },
-  ]);
+  const userRegion = sql`lower(trim(coalesce(${users.addressRegion}, '')))`;
+  return db
+    .select({ chatId: telegramLinks.chatId })
+    .from(telegramLinks)
+    .innerJoin(users, eq(users._id, telegramLinks.user))
+    .innerJoin(auditionPosts, eq(auditionPosts._id, post._id))
+    .where(
+      and(
+        ne(telegramLinks.user, auditionPosts.author),
+        eq(users.isActive, true),
+        sql`${users.gender} = any(${auditionPosts.gender})`,
+        sql`(${users.talent} = any(${auditionPosts.talents}) or ${users.otherTalents} && ${auditionPosts.talents})`,
+        sql`length(${userRegion}) > 0`,
+        sql`(strpos(${postRegion}::text, ${userRegion}) > 0 or strpos(${userRegion}, ${postRegion}::text) > 0)`
+      )
+    )
+    .limit(MAX_RECIPIENTS);
 }
 
 function auditionMessage(post: {
@@ -258,14 +246,19 @@ function auditionMessage(post: {
 
 export async function notifyMatchingUsers(auditionPostId: string) {
   if (!isTelegramConfigured()) return 0;
-  const post = await AuditionPostModel.findById(auditionPostId).lean();
+  if (!isId(auditionPostId)) return 0;
+  const [post] = await db
+    .select()
+    .from(auditionPosts)
+    .where(eq(auditionPosts._id, auditionPostId))
+    .limit(1);
   if (!post) return 0;
   if (scanPost(post).some((signal) => signal.severity === 'high')) return 0;
   const recipients = await findRecipients(post);
   const text = auditionMessage(post);
   const replyMarkup = {
     inline_keyboard: [
-      [{ text: 'View audition', url: shareUrlFor('auditions', String(post._id)) }],
+      [{ text: 'View audition', url: shareUrlFor('auditions', post._id) }],
     ],
   };
   let delivered = 0;

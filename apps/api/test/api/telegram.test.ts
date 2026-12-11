@@ -1,15 +1,14 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import TelegramLinkModel from '../../src/models/telegramLink.mongoose.js';
-import TelegramLinkTokenModel from '../../src/models/telegramLinkToken.mongoose.js';
-import PostFlagModel from '../../src/models/postFlag.mongoose.js';
-import AuditionPostModel from '../../src/models/auditionPost.mongoose.js';
+import { randomUUID } from 'crypto';
+import { eq } from 'drizzle-orm';
 import {
   notifyMatchingUsers,
   setTelegramSender,
   type TelegramSender,
 } from '../../src/services/telegram.services.js';
 import { auditionBody, clearDatabase, makeUser } from '../fixtures.js';
+import { count, db, tables } from '../helpers/db.js';
 import {
   clearTelegramEnv,
   setTelegramEnv,
@@ -71,7 +70,7 @@ test('status reports not configured, and linking returns 503, with no env', asyn
   const linkToken = await request(app).post('/telegram/link-token').set('Authorization', auth).expect(503);
   expect(linkToken.body.message).toBe('Telegram alerts are not set up on this server');
   await postWebhook(startUpdate(1, '/start')).expect(503);
-  expect(await notifyMatchingUsers('0123456789abcdef01234567')).toBe(0);
+  expect(await notifyMatchingUsers(randomUUID())).toBe(0);
 }, SLOW_TEST_MS);
 
 test('status and link-token need a signed-in user', async () => {
@@ -85,15 +84,18 @@ test('the link-token round trip links the chat', async () => {
   const res = await request(app).post('/telegram/link-token').set('Authorization', auth).expect(201);
   expect(res.body.url).toMatch(/^https:\/\/t\.me\/crew_finder_test_bot\?start=[a-f\d]{32}$/);
   const token = tokenFromUrl(res.body.url);
-  const stored = await TelegramLinkTokenModel.findOne({ user: id });
+  const [stored] = await db
+    .select()
+    .from(tables.telegramLinkTokens)
+    .where(eq(tables.telegramLinkTokens.user, id));
   expect(stored?.tokenHash).not.toBe(token);
   expect(stored!.expiresAt.getTime() - Date.now()).toBeGreaterThan(14 * 60 * 1000);
 
   await postWebhook(startUpdate(4242, `/start ${token}`)).expect(200);
 
-  const link = await TelegramLinkModel.findOne({ user: id });
+  const [link] = await db.select().from(tables.telegramLinks).where(eq(tables.telegramLinks.user, id));
   expect(link?.chatId).toBe('4242');
-  expect(await TelegramLinkTokenModel.countDocuments()).toBe(0);
+  expect(await count(tables.telegramLinkTokens)).toBe(0);
   expect(sent[0].body.chat_id).toBe('4242');
   expect(sent[0].body.text).toMatch(/Connected/);
 
@@ -101,7 +103,7 @@ test('the link-token round trip links the chat', async () => {
   expect(status.body).toEqual({ configured: true, linked: true, botUsername: 'crew_finder_test_bot' });
 
   await request(app).delete('/telegram/link').set('Authorization', auth).expect(204);
-  expect(await TelegramLinkModel.countDocuments()).toBe(0);
+  expect(await count(tables.telegramLinks)).toBe(0);
 }, SLOW_TEST_MS);
 
 test('a wrong or missing webhook secret gives 403', async () => {
@@ -116,7 +118,7 @@ test('bare /start replies with instructions and unknown updates still get 200', 
   expect(sent[0].body.text).toMatch(/Connect Telegram/);
   await postWebhook({ update_id: 1, edited_message: {} }).expect(200);
   await postWebhook({}).expect(200);
-  expect(await TelegramLinkModel.countDocuments()).toBe(0);
+  expect(await count(tables.telegramLinks)).toBe(0);
 }, SLOW_TEST_MS);
 
 test('an expired or reused token does not link', async () => {
@@ -124,27 +126,30 @@ test('an expired or reused token does not link', async () => {
   const res = await request(app).post('/telegram/link-token').set('Authorization', auth).expect(201);
   const token = tokenFromUrl(res.body.url);
 
-  await TelegramLinkTokenModel.updateOne({ user: id }, { expiresAt: new Date(Date.now() - 1000) });
+  await db
+    .update(tables.telegramLinkTokens)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where(eq(tables.telegramLinkTokens.user, id));
   await postWebhook(startUpdate(11, `/start ${token}`)).expect(200);
-  expect(await TelegramLinkModel.countDocuments()).toBe(0);
+  expect(await count(tables.telegramLinks)).toBe(0);
   expect(sent[0].body.text).toMatch(/expired/);
 
   const fresh = await request(app).post('/telegram/link-token').set('Authorization', auth).expect(201);
   const freshToken = tokenFromUrl(fresh.body.url);
   await postWebhook(startUpdate(11, `/start ${freshToken}`)).expect(200);
-  expect(await TelegramLinkModel.countDocuments()).toBe(1);
+  expect(await count(tables.telegramLinks)).toBe(1);
 
   await postWebhook(startUpdate(12, `/start ${freshToken}`)).expect(200);
-  const links = await TelegramLinkModel.find();
+  const links = await db.select().from(tables.telegramLinks);
   expect(links.map((link) => link.chatId)).toEqual(['11']);
 }, SLOW_TEST_MS);
 
 test('/stop unlinks the chat', async () => {
   const { auth } = await makeUser();
   await linkUser(auth, 99);
-  expect(await TelegramLinkModel.countDocuments()).toBe(1);
+  expect(await count(tables.telegramLinks)).toBe(1);
   await postWebhook(startUpdate(99, '/stop')).expect(200);
-  expect(await TelegramLinkModel.countDocuments()).toBe(0);
+  expect(await count(tables.telegramLinks)).toBe(0);
 }, SLOW_TEST_MS);
 
 test('creating a post notifies matching users only', async () => {
@@ -160,8 +165,7 @@ test('creating a post notifies matching users only', async () => {
   await linkUser(wrongGender.auth, 4);
   await linkUser(wrongRegion.auth, 5);
   await linkUser(inactive.auth, 6);
-  inactive.user.isActive = false;
-  await inactive.user.save();
+  await db.update(tables.users).set({ isActive: false }).where(eq(tables.users._id, inactive.id));
   sent = [];
 
   const res = await request(app)
@@ -197,7 +201,7 @@ test('a post with a high-severity scam signal reaches no one, a clean one does',
     .set('Authorization', director.auth)
     .send({ ...auditionBody, text: `${auditionBody.text} registration fee 500 birr` })
     .expect(201);
-  await waitFor(async () => (await PostFlagModel.countDocuments({ auditionPost: flagged.body._id })) === 1);
+  await waitFor(async () => (await count(tables.postFlags, eq(tables.postFlags.auditionPost, flagged.body._id))) === 1);
   await new Promise((resolve) => setTimeout(resolve, 200));
   expect(sent).toHaveLength(0);
 
@@ -224,10 +228,10 @@ test('a sender error does not fail post creation, and a 403 removes the link', a
   try {
     await request(app).post('/auditionposts').set('Authorization', director.auth).send(auditionBody).expect(201);
     await waitFor(() => calls.length === 2);
-    await waitFor(async () => (await TelegramLinkModel.countDocuments({ chatId: '21' })) === 0);
+    await waitFor(async () => (await count(tables.telegramLinks, eq(tables.telegramLinks.chatId, '21'))) === 0);
   } finally {
     console.error = originalError;
   }
-  expect(await AuditionPostModel.countDocuments()).toBe(1);
-  expect(await TelegramLinkModel.countDocuments({ chatId: '22' })).toBe(1);
+  expect(await count(tables.auditionPosts)).toBe(1);
+  expect(await count(tables.telegramLinks, eq(tables.telegramLinks.chatId, '22'))).toBe(1);
 }, SLOW_TEST_MS);

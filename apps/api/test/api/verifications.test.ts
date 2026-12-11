@@ -1,8 +1,8 @@
 import request from 'supertest';
 import app from '../../src/app.js';
-import UserModel from '../../src/models/user.mongoose.js';
 import { endorseUser } from '../../src/services/endorsement.services.js';
 import { clearDatabase, makeUser } from '../fixtures.js';
+import { findById, tables } from '../helpers/db.js';
 
 const body = {
   note: 'I am a working cinematographer with credits on several features.',
@@ -98,7 +98,7 @@ test('rejection allows a new request and leaves no badge', async () => {
     .set('Authorization', admin.auth)
     .send({ decision: 'rejected', adminNote: 'Links do not show credits' })
     .expect(200);
-  expect((await UserModel.findById(applicant.id))!.verification).toBeUndefined();
+  expect((await findById(tables.users, applicant.id))!.verification).toBeNull();
   await submit(applicant.auth).expect(201);
 });
 
@@ -106,7 +106,7 @@ test('revoking clears the badge', async () => {
   const admin = await makeUser({ role: 'ADMIN' });
   const applicant = await makeUser({ verification: 'VERIFIED' });
   await request(app).delete(`/verifications/users/${applicant.id}/badge`).set('Authorization', admin.auth).expect(200);
-  expect((await UserModel.findById(applicant.id))!.verification).toBeUndefined();
+  expect((await findById(tables.users, applicant.id))!.verification).toBeNull();
 });
 
 test('an endorsement does not overwrite VERIFIED or FAMOUS', async () => {
@@ -121,7 +121,7 @@ test('an endorsement does not overwrite VERIFIED or FAMOUS', async () => {
     await endorseUser(f.id, peer.id);
     await endorseUser(f.id, plain.id);
   }
-  expect((await UserModel.findById(verified.id))!.verification).toBe('VERIFIED');
-  expect((await UserModel.findById(peer.id))!.verification).toBe('FAMOUS');
-  expect((await UserModel.findById(plain.id))!.verification).toBe('ENDORSED');
+  expect((await findById(tables.users, verified.id))!.verification).toBe('VERIFIED');
+  expect((await findById(tables.users, peer.id))!.verification).toBe('FAMOUS');
+  expect((await findById(tables.users, plain.id))!.verification).toBe('ENDORSED');
 });
