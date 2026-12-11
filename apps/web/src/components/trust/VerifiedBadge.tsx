@@ -4,8 +4,8 @@ import { Verification as VerificationEnum } from '../../enums/enums';
 
 const colors: Record<Verification, string> = {
   [VerificationEnum.FAMOUS]: 'text-amber-500',
-  [VerificationEnum.ENDORSED]: 'text-black',
-  [VerificationEnum.VERIFIED]: 'text-emerald-600',
+  [VerificationEnum.ENDORSED]: 'text-brand-800',
+  [VerificationEnum.VERIFIED]: 'text-brand-600',
 };
 
 const labels: Record<Verification, string> = {
@@ -16,7 +16,7 @@ const labels: Record<Verification, string> = {
 
 function VerifiedBadge({
   verification,
-  className = 'h-4',
+  className = 'h-4 w-4',
 }: {
   verification?: Verification;
   className?: string;
@@ -25,11 +25,11 @@ function VerifiedBadge({
   return (
     <CheckBadgeIcon
       aria-label={labels[verification]}
-      className={`${className} ${colors[verification]}`}
+      className={`inline-block shrink-0 ${className} ${colors[verification]}`}
+      aria-hidden={false}
       role="img"
-    >
-      <title>{labels[verification]}</title>
-    </CheckBadgeIcon>
+      title={labels[verification]}
+    />
   );
 }
 

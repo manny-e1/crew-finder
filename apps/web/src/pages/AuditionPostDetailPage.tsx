@@ -1,6 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
-import { Link, LoaderFunctionArgs, useLoaderData, useParams } from 'react-router-dom';
+import { LoaderFunctionArgs, useLoaderData, useParams } from 'react-router-dom';
 import { applicationVisibilityAtom } from '../atoms/changeElementVIsibilityAtoms';
 import { currentUserAtom } from '../atoms/localStorageAtoms';
 import ApplicationDetail from '../components/ApplicationDetail';
@@ -48,13 +48,7 @@ function AuditionPostDetailPage() {
   }
 
   return (
-    <div
-      className={`${
-        currentUser?.id === auditionPost?.author?._id
-          ? 'max-w-5xl'
-          : 'max-w-7xl'
-      } mx-auto mt-10`}
-    >
+    <div className="page">
       {display === 'flex' && (
         <div
           className={
@@ -70,25 +64,19 @@ function AuditionPostDetailPage() {
         </div>
       )}
 
-      <div>
-        <AuditionPost
-          key={auditionPost?._id}
-          auditionPost={auditionPost}
-          currentUser={currentUser}
-        />
-      </div>
+      <AuditionPost
+        key={auditionPost?._id}
+        auditionPost={auditionPost}
+        currentUser={currentUser}
+      />
       {currentUser?.id === auditionPost.author._id && (
-        <>
-          <div className="mt-4 flex justify-end">
-            <Link
-              className="rounded-full bg-black px-5 py-2 text-sm text-white"
-              to={`/auditions/${auditionPost._id}/pipeline`}
-            >
-              Open pipeline board
-            </Link>
+        <section className="mt-10">
+          <div className="mb-4">
+            <h2 className="section-title">Applications</h2>
+            <p className="page-subtitle">Review who applied and open any application for details.</p>
           </div>
           <ApplicationList auditionPostId={auditionPost._id} />
-        </>
+        </section>
       )}
     </div>
   );
