@@ -11,33 +11,38 @@ function AdminReportsList() {
   });
   const reviewMutation = useMutation({ mutationFn: reviewReport, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminReports'] }) });
 
-  if (isPending) return <p className="p-4">Loading reports…</p>;
-  if (error) return <p className="p-4 text-red-600">Could not load reports.</p>;
+  if (isPending) return <p className="py-12 text-center text-sm text-ink-soft">Loading reports…</p>;
+  if (error) return <p className="py-12 text-center text-sm text-red-600">Could not load reports.</p>;
 
   return (
-    <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Profile reports</h2>
-      {!reports.length && <p className="rounded bg-white p-5 text-gray-600">There are no reports to review.</p>}
+    <section className="space-y-6">
+      <div>
+        <h2 className="page-title">Profile reports</h2>
+        <p className="page-subtitle">Reports members have filed about other profiles.</p>
+      </div>
+      {!reports.length && <p className="empty max-w-4xl">There are no reports to review.</p>}
       {reports.map((report) => (
-        <article className="max-w-4xl space-y-3 rounded border bg-white p-5" key={report._id}>
-          <div className="flex flex-wrap justify-between gap-2">
+        <article className="card-pad max-w-4xl space-y-4" key={report._id}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-medium">{report.reportedUser?.fullName || 'Unknown user'}</p>
-              <p className="text-xs text-gray-500">
-                Account {report.reportedUser?.isActive ? 'active' : 'inactive'}
+              <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                {report.reportedUser?.fullName || 'Unknown user'}
+                <span className={report.reportedUser?.isActive ? 'badge-brand' : 'badge-neutral'}>
+                  Account {report.reportedUser?.isActive ? 'active' : 'inactive'}
+                </span>
               </p>
-              <p className="text-sm text-gray-600">Reported by {report.reporter?.fullName || 'Unknown user'}</p>
+              <p className="text-sm text-ink-soft">Reported by {report.reporter?.fullName || 'Unknown user'}</p>
             </div>
-            <p className="text-sm text-gray-500">{new Date(report.createdAt).toLocaleDateString()}</p>
+            <p className="text-xs text-ink-muted">{new Date(report.createdAt).toLocaleDateString()}</p>
           </div>
-          <p className="whitespace-pre-wrap rounded bg-gray-50 p-3 text-sm">{report.reason}</p>
+          <p className="whitespace-pre-wrap rounded-xl bg-canvas p-4 text-sm text-ink">{report.reason}</p>
           {(report.decision || 'pending') === 'pending' ? (
             <div className="space-y-2">
-              <label className="block text-sm font-medium" htmlFor={`review-${report._id}`}>
+              <label className="field-label" htmlFor={`review-${report._id}`}>
                 Review note
               </label>
               <textarea
-                className="w-full rounded border-gray-300 text-sm"
+                className="input"
                 id={`review-${report._id}`}
                 maxLength={1000}
                 minLength={5}
@@ -46,9 +51,9 @@ function AdminReportsList() {
                 rows={3}
                 value={notes[report._id] || ''}
               />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 pt-2">
                 <button
-                  className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+                  className="btn-secondary btn-sm"
                   disabled={(notes[report._id] || '').trim().length < 5 || reviewMutation.isPending}
                   onClick={() => reviewMutation.mutate({
                     reportId: report._id,
@@ -61,7 +66,7 @@ function AdminReportsList() {
                   Dismiss report
                 </button>
                 <button
-                  className="rounded bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-50"
+                  className="btn-danger btn-sm"
                   disabled={(notes[report._id] || '').trim().length < 5 || reviewMutation.isPending}
                   onClick={() => {
                     if (window.confirm('Deactivate this account and record the moderation action?')) {
@@ -80,20 +85,20 @@ function AdminReportsList() {
               </div>
             </div>
           ) : (
-            <div className="rounded bg-gray-50 p-3 text-sm">
+            <div className="rounded-xl bg-canvas p-4 text-sm text-ink">
               <p className="font-medium">
                 {report.decision === 'dismissed' ? 'Dismissed' : 'Action taken'}
                 {report.action === 'deactivate' ? ' · account deactivated' : ''}
               </p>
               <p>{report.adminNote}</p>
-              <p className="mt-1 text-gray-500">
+              <p className="mt-1 text-xs text-ink-muted">
                 Reviewed by {report.reviewedBy?.fullName || 'admin'}
                 {report.reviewedAt ? ` on ${new Date(report.reviewedAt).toLocaleDateString()}` : ''}
               </p>
             </div>
           )}
           {reviewMutation.error && reviewMutation.variables?.reportId === report._id && (
-            <p className="text-sm text-red-600">Could not save this review.</p>
+            <p className="field-error">Could not save this review.</p>
           )}
         </article>
       ))}

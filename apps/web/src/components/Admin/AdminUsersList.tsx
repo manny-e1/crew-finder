@@ -10,57 +10,59 @@ function AdminUsersList() {
   });
   const deleteMutation = useMutation({ mutationFn: deleteUser, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminUsers'] }) });
 
-  if (isPending) return <p className="p-4">Loading users…</p>;
-  if (error) return <p className="p-4 text-red-600">Could not load users.</p>;
+  if (isPending) return <p className="py-12 text-center text-sm text-ink-soft">Loading users…</p>;
+  if (error) return <p className="py-12 text-center text-sm text-red-600">Could not load users.</p>;
 
   return (
-    <div>
-      <table>
-        <thead className="bg-green-200 w-full">
-          <tr>
-            <th className="border-r px-3 py-2">fullName</th>
-            <th className="border-r px-3 py-2">Username</th>
-            <th className="border-r px-3 py-2">Email</th>
-            <th className="border-r px-3 py-2">Phone Number</th>
-            <th className="border-r px-3 py-2">Role</th>
-            <th className="border-r px-3 py-2">Talent</th>
-            <th className="border-r px-3 py-2">Delete</th>
-          </tr>
-        </thead>
-        <tbody className="bg-yellow-100">
-          {allUsers.map((user) => (
-            <tr key={user._id}>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {user?.fullName}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {user?.username}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">{user?.email}</td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {user?.phoneNumber}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {capitalizeFirstLetter(user?.role)}
-              </td>
-              <td className="border-r px-3 py-1">
-                {capitalizeFirstLetter(user?.talent || '')}
-              </td>
-              <td className="border-r px-3 py-1">
-                <button
-                  className="text-red-500 py-1 px-5"
-                  disabled={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(user._id)}
-                >
-                  delete
-                </button>
-              </td>
+    <section className="space-y-6">
+      <div>
+        <h2 className="page-title">Users</h2>
+        <p className="page-subtitle">Everyone with an account on Crew Finder.</p>
+      </div>
+      {deleteMutation.error && (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not delete the user.</p>
+      )}
+      <div className="card overflow-x-auto">
+        <table className="table-base">
+          <thead>
+            <tr>
+              <th>Full name</th>
+              <th className="hidden xl:table-cell">Username</th>
+              <th>Email</th>
+              <th className="hidden xl:table-cell">Phone number</th>
+              <th>Role</th>
+              <th>Talent</th>
+              <th>
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {deleteMutation.error && <p className="p-3 text-red-600">Could not delete the user.</p>}
-    </div>
+          </thead>
+          <tbody>
+            {allUsers.map((user) => (
+              <tr key={user._id} className="hover:bg-canvas/60">
+                <td className="font-medium whitespace-nowrap">{user?.fullName}</td>
+                <td className="hidden xl:table-cell"><span className="text-ink-soft">{user?.username}</span></td>
+                <td><span className="text-ink-soft">{user?.email}</span></td>
+                <td className="hidden whitespace-nowrap xl:table-cell"><span className="text-ink-soft">{user?.phoneNumber}</span></td>
+                <td>
+                  <span className="badge-neutral">{capitalizeFirstLetter((user?.role || '').replace(/_/g, ' '))}</span>
+                </td>
+                <td><span className="text-ink-soft">{capitalizeFirstLetter(user?.talent || '')}</span></td>
+                <td className="text-right">
+                  <button
+                    className="btn-ghost btn-sm text-red-700 hover:bg-red-50 hover:text-red-700"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => deleteMutation.mutate(user._id)}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

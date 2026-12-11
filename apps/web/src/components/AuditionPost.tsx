@@ -1,26 +1,58 @@
-import { HeartIcon } from '@heroicons/react/24/solid';
+import {
+  CakeIcon,
+  CalendarDaysIcon,
+  ChatBubbleLeftRightIcon,
+  HandThumbUpIcon,
+  HeartIcon,
+  MapPinIcon,
+  UserIcon,
+  ViewColumnsIcon,
+} from '@heroicons/react/24/outline';
+import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
-import { MouseEvent, useMemo } from 'react';
+import { ComponentType, MouseEvent, ReactNode, SVGProps, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CurrentUser } from '../atoms/localStorageAtoms';
 import { Status } from '../enums/enums';
-import {
-  getApplicationsForAuditionPosts,
-  IApplication,
-} from '../services/applicationService';
+import { getApplicationsForAuditionPosts } from '../services/applicationService';
 import { IAuditionPost } from '../services/auditionPostService';
-import {
-  checkFavorite,
-  CheckFavorite,
-  favoriteAuditionPost,
-  FavoriteParams,
-} from '../services/favoriteService';
+import { checkFavorite, favoriteAuditionPost, FavoriteParams } from '../services/favoriteService';
 import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
-import CategoryButton from './CategoryButton';
 import VerifiedBadge from './trust/VerifiedBadge';
 import ShareButton from './sharing/ShareButton';
 import PostProject from './projects/PostProject';
+
+function DetailRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 py-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs text-ink-muted">{label}</dt>
+        <dd className="text-sm font-medium text-ink">{children || '—'}</dd>
+      </div>
+    </div>
+  );
+}
+
+function StatRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between py-2 text-sm">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="font-semibold text-ink">{value ?? 0}</dd>
+    </div>
+  );
+}
 
 function AuditionPost({
   auditionPost,
@@ -30,6 +62,7 @@ function AuditionPost({
   currentUser: CurrentUser | null;
 }) {
   const navigate = useNavigate();
+  const isOwner = currentUser?.id === auditionPost?.author?._id;
 
   const { data: applications } = useQuery({
     queryKey: ['applications', auditionPost._id],
@@ -79,230 +112,199 @@ function AuditionPost({
     mutate({ auditionPostId: auditionPost._id, favorited });
   };
 
-  return (
-    <div
-      className={`${
-        currentUser?.id === auditionPost?.author?._id
-          ? 'lg:inline-block lg:w-full'
-          : 'lg:flex'
-      }`}
-    >
-      <div className="rounded-l-xl border bg-white py-5 lg:w-full">
-        <h2 className="border-b p-5 text-xl">{auditionPost.title}</h2>
-        <div className="border-b p-5">
-          <div className="flex flex-wrap">
-            {auditionPost?.talents?.map((talent) => (
-              <CategoryButton key={talent} text={talent} />
-            ))}
-          </div>
-          <p className="text-md font-light">
-            {auditionPost.createdAt.toString()}
+  const isSaved = checkResponse?.message === 'Found';
+  const postedOn = new Date(auditionPost.createdAt).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const aboutAuthor = (
+    <section className="card-pad">
+      <h2 className="section-title">About the author</h2>
+      <div
+        className="mt-4 flex cursor-pointer items-center gap-3"
+        onClick={() => navigate(`/profile/${auditionPost?.author?._id}`)}
+      >
+        <span className="avatar h-11 w-11 text-sm">
+          {auditionPost.author?.fullName?.charAt(0)?.toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <span className="flex items-center gap-1.5">
+            <Link
+              to={`/profile/${auditionPost?.author?._id}`}
+              className="truncate font-medium text-ink hover:text-brand-700"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {auditionPost.author?.fullName}
+            </Link>
+            <VerifiedBadge verification={auditionPost.author?.verification} />
+          </span>
+          <p className="text-xs text-ink-muted">
+            {[auditionPost.author?.address?.region, auditionPost.author?.address?.country]
+              .filter(Boolean)
+              .join(', ')}
           </p>
         </div>
-        <p className="border-b p-5 text-sm font-light sm:text-base">
-          {auditionPost.text}
-        </p>
-        <div className="space-y-2 border-b p-5 text-sm">
-          <h2 className="mb-2 text-sm font-medium sm:text-base">
-            Preferred Qualifications
-          </h2>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Gender:</p>
-            <div className="flex space-x-2">
-              <p className="text-sm sm:text-base">
-                {' '}
-                {capitalizeFirstLetter(auditionPost?.gender?.join(',  '))}
-              </p>
-            </div>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Region:</p>
-            <p className="text-sm sm:text-base">{auditionPost?.region}</p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Endorsment count:</p>
-            <p className="text-sm sm:text-base">
-              {auditionPost?.endorsementCount}
-            </p>
-          </div>
+      </div>
+      <dl className="mt-4 divide-y divide-line-soft border-t border-line-soft">
+        <StatRow label="Posts" value={2} />
+        <StatRow label="Country" value={auditionPost.author?.address?.country || '—'} />
+        <StatRow label="Region" value={auditionPost.author?.address?.region || '—'} />
+      </dl>
+    </section>
+  );
 
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Language:</p>
-            <div className="x-space-2 flex">
-              <p className="text-sm sm:text-base">
-                {capitalizeFirstLetter(auditionPost?.languages?.join(',  '))}
-              </p>
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-6">
+        <article className="card-pad">
+          {auditionPost?.talents?.length ? (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {auditionPost.talents.map((talent) => (
+                <span key={talent} className="badge-brand">
+                  {capitalizeFirstLetter(talent)}
+                </span>
+              ))}
             </div>
-          </div>
-
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Age:</p>
-            <p className="text-sm sm:text-base">
-              {auditionPost?.ageRange?.min + '-' + auditionPost?.ageRange?.max}
-            </p>
-          </div>
-        </div>
-        <div className="space-y-2 border-b p-5 text-sm lg:border-b-0">
-          <h2 className="mb-2 text-sm font-medium sm:text-base">
-            Activity on this audition
-          </h2>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">
-              Application Count:
-            </p>
-            <p className="text-sm sm:text-base">
-              {auditionPost.applicationCount}
-            </p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Shortlisted:</p>
-            <p className="text-sm sm:text-base">{shortlistedApplicationsCount}</p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Booked:</p>
-            <p className="text-sm sm:text-base">{bookedApplicationsCount}</p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">
-              Rejected Applications:
-            </p>
-            <p className="text-sm sm:text-base">{rejectedApplicationsCount}</p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">
-              Accepting Applications:
-            </p>
-            <p className="text-sm sm:text-base">
-              {auditionPost.isAcceptingApplication ? 'Yes' : 'No'}
-            </p>
-          </div>
-        </div>
-        <ShareButton
-          kind="audition"
-          id={auditionPost._id}
-          title={auditionPost.title}
-        />
-        <PostProject
-          auditionPostId={auditionPost._id}
-          projectId={auditionPost.project}
-          isOwner={currentUser?.id === auditionPost?.author?._id}
-        />
-        <div className="space-y-2 p-5 text-sm  lg:hidden">
-          <h2 className="mb-2 text-sm font-medium sm:text-base">
-            About the author
-          </h2>
-          <div className="flex cursor-pointer justify-between sm:justify-start sm:space-x-2 ">
-            <p className="text-sm font-light sm:text-base">Name:</p>
-            <span className="flex items-center space-x-1">
+          ) : null}
+          <h1 className="page-title">{auditionPost.title}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-soft">
+            <span className="flex items-center gap-1.5">
+              Posted by
               <Link
                 to={`/profile/${auditionPost?.author?._id}`}
-                className="text-sm text-blue-500 sm:text-base"
+                className="link"
               >
                 {auditionPost.author?.fullName}
               </Link>
               <VerifiedBadge verification={auditionPost.author?.verification} />
             </span>
+            <span className="flex items-center gap-1.5 text-ink-muted">
+              <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
+              {postedOn}
+            </span>
           </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">posts' count:</p>
-            <p className="text-sm sm:text-base">2</p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Country:</p>
-            <p className="text-sm sm:text-base">
-              {auditionPost.author?.address?.country}
-            </p>
-          </div>
-          <div className="flex justify-between sm:justify-start sm:space-x-2">
-            <p className="text-sm font-light sm:text-base">Region:</p>
-            <p className="text-sm sm:text-base">
-              {auditionPost.author?.address?.region}
-            </p>
-          </div>
-        </div>
+          <p className="mt-6 whitespace-pre-line text-[15px] leading-relaxed text-ink">
+            {auditionPost.text}
+          </p>
+        </article>
+
+        <section className="card-pad">
+          <h2 className="section-title">Preferred qualifications</h2>
+          <dl className="mt-2 grid gap-x-6 divide-y divide-line-soft sm:grid-cols-2 sm:divide-y-0">
+            <DetailRow icon={UserIcon} label="Gender">
+              {capitalizeFirstLetter(auditionPost?.gender?.join(', '))}
+            </DetailRow>
+            <DetailRow icon={CakeIcon} label="Age">
+              {auditionPost?.ageRange?.min + '–' + auditionPost?.ageRange?.max}
+            </DetailRow>
+            <DetailRow icon={ChatBubbleLeftRightIcon} label="Language">
+              {capitalizeFirstLetter(auditionPost?.languages?.join(', '))}
+            </DetailRow>
+            <DetailRow icon={MapPinIcon} label="Region">
+              {auditionPost?.region}
+            </DetailRow>
+            <DetailRow icon={HandThumbUpIcon} label="Endorsement count">
+              {String(auditionPost?.endorsementCount ?? 0)}
+            </DetailRow>
+          </dl>
+        </section>
       </div>
-      {currentUser?.id !== auditionPost?.author?._id && (
-        <div className="rounded-r-xl  border bg-white py-5 px-5">
-          <div className="flex w-full justify-around border-b py-3 lg:inline-block lg:space-y-5 lg:pt-5  lg:pb-8">
+
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        {!isOwner && (
+          <div className="card-pad space-y-3">
+            {auditionPost.isAcceptingApplication ? (
+              <span className="badge-brand">Accepting applications</span>
+            ) : (
+              <span className="badge-neutral">Applications closed</span>
+            )}
             {auditionPost.isAcceptingApplication ? (
               <Link
-                className="block w-64 rounded-full bg-black py-2 text-center text-lg text-white lg:w-full"
+                className="btn-primary w-full"
                 to={`/auditions/${auditionPost._id}/apply`}
               >
                 Submit an application
               </Link>
             ) : (
-              <button
-                className="w-64 rounded-full bg-gray-200 py-2 text-center text-lg text-gray-500 lg:w-full"
-                disabled
-                type="button"
-              >
+              <button className="btn-secondary w-full" disabled type="button">
                 Applications closed
               </button>
             )}
             <button
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-black sm:w-64 md:w-80 md:space-x-2 lg:w-full lg:py-3"
+              className="btn-secondary w-full"
               onClick={favoriteHandler}
+              type="button"
             >
               {isPending ? (
-                <p>Loading... </p>
+                <span>Loading...</span>
               ) : (
                 <>
-                  <HeartIcon
-                    className={`h-6 ${
-                      checkResponse?.message === 'Found'
-                        ? 'text-red-500'
-                        : 'text-black'
-                    }`}
-                  />
-                  <span className="hidden md:flex">
-                    {checkResponse?.message === 'Found' ? 'Unsave' : 'Save'}
-                  </span>
+                  {isSaved ? (
+                    <HeartSolidIcon className="h-5 w-5 text-brand-600" aria-hidden="true" />
+                  ) : (
+                    <HeartIcon className="h-5 w-5" aria-hidden="true" />
+                  )}
+                  <span>{isSaved ? 'Unsave' : 'Save'}</span>
                 </>
               )}
             </button>
             {error && (
-              <p className="text-sm text-red-500">
+              <p className="field-error">
                 {(error as import('axios').AxiosError<any>).response?.data['message']}
               </p>
             )}
           </div>
+        )}
 
-          <div className="hidden w-full space-y-2 border-b p-5 text-sm lg:inline-block">
-            <h2 className="mb-2 text-sm font-medium sm:text-base">
-              About the author
-            </h2>
-            <div
-              className="flex cursor-pointer justify-between sm:justify-start sm:space-x-2"
-              onClick={() => navigate(`/profile/${auditionPost?.author?._id}`)}
+        {isOwner && (
+          <div className="card-pad space-y-3">
+            <p className="text-sm text-ink-soft">
+              <span className="text-2xl font-semibold text-ink">
+                {auditionPost.applicationCount}
+              </span>{' '}
+              {auditionPost.applicationCount === 1 ? 'application' : 'applications'}
+            </p>
+            <Link
+              className="btn-primary w-full"
+              to={`/auditions/${auditionPost._id}/pipeline`}
             >
-              <p className="text-sm font-light sm:text-base">Name:</p>
-              <span className="flex items-center space-x-1">
-                <p className="text-sm sm:text-base">
-                  {auditionPost.author?.fullName}
-                </p>
-                <VerifiedBadge verification={auditionPost.author?.verification} />
-              </span>
-            </div>
-            <div className="flex justify-between sm:justify-start sm:space-x-2">
-              <p className="text-sm font-light sm:text-base">posts' count:</p>
-              <p className="text-sm sm:text-base">2</p>
-            </div>
-            <div className="flex justify-between sm:justify-start sm:space-x-2">
-              <p className="text-sm font-light sm:text-base">Country:</p>
-              <p className="text-sm sm:text-base">
-                {auditionPost.author?.address?.country}
-              </p>
-            </div>
-            <div className="flex justify-between sm:justify-start sm:space-x-2">
-              <p className="text-sm font-light sm:text-base">Region:</p>
-              <p className="text-sm sm:text-base">
-                {auditionPost.author?.address?.region}
-              </p>
-            </div>
+              <ViewColumnsIcon className="h-5 w-5" aria-hidden="true" />
+              Open pipeline board
+            </Link>
           </div>
+        )}
+
+        <div className="card">
+          <ShareButton
+            kind="audition"
+            id={auditionPost._id}
+            title={auditionPost.title}
+          />
+          <PostProject
+            auditionPostId={auditionPost._id}
+            projectId={auditionPost.project}
+            isOwner={isOwner}
+          />
         </div>
-      )}
+
+        <section className="card-pad">
+          <h2 className="section-title">Activity on this audition</h2>
+          <dl className="mt-2 divide-y divide-line-soft">
+            <StatRow label="Applications" value={auditionPost.applicationCount} />
+            <StatRow label="Shortlisted" value={shortlistedApplicationsCount} />
+            <StatRow label="Booked" value={bookedApplicationsCount} />
+            <StatRow label="Rejected" value={rejectedApplicationsCount} />
+            <StatRow
+              label="Accepting applications"
+              value={auditionPost.isAcceptingApplication ? 'Yes' : 'No'}
+            />
+          </dl>
+        </section>
+
+        {aboutAuthor}
+      </aside>
     </div>
   );
 }

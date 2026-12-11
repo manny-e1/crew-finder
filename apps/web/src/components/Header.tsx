@@ -1,42 +1,63 @@
-import { UserIcon, DocumentIcon } from '@heroicons/react/24/solid';
-import { useAtom } from 'jotai';
 import {
-  ComponentProps,
-  ComponentType,
-  useState,
-} from 'react';
-import { Link } from 'react-router-dom';
+  ArrowRightStartOnRectangleIcon,
+  Bars3Icon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
+  UserIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
+import { useAtom } from 'jotai';
+import { ComponentProps, ComponentType, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { currentUserAtom } from '../atoms/localStorageAtoms';
 import { Role } from '../enums/enums';
 
 function SearchDropdownRow({
   type,
   description,
-  onClick,
+  to,
   icon: Icon,
 }: {
   type: string;
   description: string;
-  onClick: string;
+  to: string;
   icon: ComponentType<ComponentProps<'svg'>>;
 }) {
   return (
-    <Link className="flex items-center gap-2 p-2 " to={onClick}>
-      <Icon className="h-5" />
-      <div>
-        <p className="text-size-sm font-light">{type}</p>
-        <p className="text-sm font-light">{description}</p>
-      </div>
+    <Link className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-canvas" to={to}>
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+        <Icon className="h-4 w-4" />
+      </span>
+      <span>
+        <span className="block text-sm font-medium text-ink">{type}</span>
+        <span className="block text-xs text-ink-muted">{description}</span>
+      </span>
     </Link>
   );
 }
 
+export function Logo() {
+  return (
+    <Link to="/" className="flex shrink-0 items-center gap-2.5">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
+        cf
+      </span>
+      <span className="text-base font-semibold tracking-tight text-ink">Crew Finder</span>
+    </Link>
+  );
+}
+
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-soft hover:bg-canvas hover:text-ink'
+  }`;
+
 function Header() {
   const [searchInput, setSearchInput] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useAtom(currentUserAtom);
-  const [searchDropDownVisibility, setSearchDropDownVisibllity] = useState<
-    'hidden' | 'block'
-  >('hidden');
+
   const logoutHandler = () => {
     localStorage.removeItem('currentUser');
     setCurrentUser(null);
@@ -44,101 +65,126 @@ function Header() {
 
   const searchQuery = new URLSearchParams({ search: searchInput }).toString();
 
+  const links = currentUser
+    ? [
+        { to: '/', label: 'Auditions', end: true },
+        ...(currentUser.role === Role.proDirector
+          ? [
+              { to: '/projects', label: 'Projects' },
+              { to: '/post/title-description', label: 'Post a role' },
+            ]
+          : []),
+        ...(currentUser.role === Role.applicant
+          ? [{ to: '/applications/mine', label: 'Applications' }]
+          : []),
+        { to: '/messages', label: 'Messages' },
+      ]
+    : [];
+
   return (
-    <nav
-      className="sticky top-0 z-50 
-                flex justify-between bg-white
-                p-2 shadow-md md:px-10"
-    >
-      <Link
-        to="/"
-        className="relative my-auto flex h-10 
-                flex-shrink-0 cursor-pointer items-center"
-      >
-        <p className="text-xl">Crew Finder</p>
-      </Link>
-      {currentUser ? (
-        <div className="hidden items-center py-2  md:flex md:flex-col ">
-          <input
-            className="mx-2 w-80 rounded-full border-none bg-gray-100 pl-5 text-sm text-gray-600 placeholder-gray-400 "
-            value={searchInput}
-            onFocus={(e) => setSearchDropDownVisibllity('block')}
-            onBlur={(e) =>
-              setTimeout(() => {
-                setSearchDropDownVisibllity('hidden');
-              }, 200)
-            }
-            onChange={(e) => setSearchInput(e.target.value)}
-            type="text"
-            name="search"
-            placeholder="start your search"
-          />
+    <header className="sticky top-0 z-50 border-b border-line-soft bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 md:px-6">
+        <Logo />
 
-          <div
-            className={`absolute top-14 mx-auto w-80 rounded-sm bg-white p-3 ${searchDropDownVisibility}`}
-          >
-            <SearchDropdownRow
-              type="Talent"
-              description="lorem ipsum"
-              onClick={`/users?${searchQuery}`}
-              icon={UserIcon}
-            />
-            <SearchDropdownRow
-              type="Audition posts"
-              description="lorem ipsum"
-              onClick={`/auditionposts?${searchQuery}`}
-              icon={DocumentIcon}
-            />
+        {currentUser && (
+          <div className="relative hidden flex-1 justify-center lg:flex">
+            <label className="flex w-full max-w-sm items-center gap-2 rounded-full border border-line bg-canvas px-4 py-2 text-sm focus-within:border-brand-500 focus-within:bg-white">
+              <MagnifyingGlassIcon className="h-4 w-4 text-ink-muted" />
+              <input
+                className="w-full border-none bg-transparent p-0 text-sm text-ink placeholder:text-ink-muted focus:ring-0"
+                value={searchInput}
+                onFocus={() => setSearchOpen(true)}
+                onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+                onChange={(e) => setSearchInput(e.target.value)}
+                type="text"
+                name="search"
+                placeholder="Search roles, talents or regions"
+              />
+            </label>
+            {searchOpen && (
+              <div className="absolute top-12 w-full max-w-sm rounded-2xl border border-line bg-white p-2 shadow-lg">
+                <SearchDropdownRow
+                  type="Talents"
+                  description={searchInput ? `People matching "${searchInput}"` : 'Browse actors and crew'}
+                  to={`/users?${searchQuery}`}
+                  icon={UserIcon}
+                />
+                <SearchDropdownRow
+                  type="Auditions"
+                  description={searchInput ? `Roles matching "${searchInput}"` : 'Browse open roles'}
+                  to={`/auditionposts?${searchQuery}`}
+                  icon={DocumentTextIcon}
+                />
+              </div>
+            )}
           </div>
-        </div>
-      ) : (
-        <div className="flex items-center "></div>
-      )}
+        )}
 
-      {currentUser ? (
-        <div className="flex items-center justify-end space-x-4 text-gray-500">
-          {currentUser.role === Role.proDirector && (
-            <Link to="/post/title-description">
-              <p className="hidden text-red-400 md:inline-flex">Post</p>
-            </Link>
+        <div className="ml-auto flex items-center gap-1">
+          {currentUser ? (
+            <>
+              <nav className="hidden items-center gap-1 md:flex">
+                {links.map((link) => (
+                  <NavLink key={link.to} to={link.to} end={link.end} className={navClass}>
+                    {link.label}
+                  </NavLink>
+                ))}
+              </nav>
+              <Link
+                to={`/profile/${currentUser.id}`}
+                aria-label="Your profile"
+                className="avatar ml-2 h-9 w-9 text-xs ring-2 ring-transparent hover:ring-brand-200"
+              >
+                <UserIcon className="h-4 w-4" />
+              </Link>
+              <button
+                onClick={logoutHandler}
+                aria-label="Log out"
+                title="Log out"
+                className="hidden h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink md:flex"
+              >
+                <ArrowRightStartOnRectangleIcon className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-label="Menu"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-canvas md:hidden"
+              >
+                {menuOpen ? <XMarkIcon className="h-5 w-5" /> : <Bars3Icon className="h-5 w-5" />}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="btn-ghost">
+                Sign in
+              </Link>
+              <Link to="/signup" className="btn-primary">
+                Sign up
+              </Link>
+            </>
           )}
-          {currentUser.role === Role.proDirector && (
-            <Link to="/projects">
-              <p className="hidden text-red-400 md:inline-flex">Projects</p>
-            </Link>
-          )}
-          {currentUser.role === Role.applicant && (
-            <Link to="/applications/mine">
-              <p className="hidden text-red-400 md:inline-flex">My applications</p>
-            </Link>
-          )}
-          <Link to="/messages" className="hidden text-red-400 md:inline-flex">
-            Messages
-          </Link>
-          <Link
-            to={`/profile/${currentUser.id}`}
-            className="hidden text-red-400 md:inline-flex"
-          >
-            Profile
-          </Link>
-          <button
-            className="hidden text-red-400 md:inline-flex"
-            onClick={logoutHandler}
-          >
-            Logout
+        </div>
+      </div>
+
+      {currentUser && menuOpen && (
+        <nav className="flex flex-col gap-1 border-t border-line-soft px-4 py-3 md:hidden">
+          {links.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={navClass}
+              onClick={() => setMenuOpen(false)}
+            >
+              {link.label}
+            </NavLink>
+          ))}
+          <button onClick={logoutHandler} className="rounded-full px-3.5 py-2 text-left text-sm font-medium text-ink-soft hover:bg-canvas">
+            Log out
           </button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-end space-x-4 text-gray-500">
-          <Link to="/login">
-            <p className="flex text-red-400 md:inline">Sign In</p>
-          </Link>
-          <Link to="/signup">
-            <p className="flex text-red-400">Sign up</p>
-          </Link>
-        </div>
+        </nav>
       )}
-    </nav>
+    </header>
   );
 }
 

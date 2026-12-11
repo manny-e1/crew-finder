@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Logo } from '../components/Header';
 import { resetPassword } from '../services/authService';
 
 function ResetPassword() {
@@ -27,38 +28,52 @@ function ResetPassword() {
   };
 
   return (
-    <main className="mx-auto mt-12 max-w-md rounded-lg bg-white p-8 shadow">
-      <h1 className="text-2xl font-semibold">Choose a new password</h1>
-      <form className="mt-6 space-y-4" onSubmit={submit}>
-        <label className="block text-sm font-medium" htmlFor="password">
-          New password
-        </label>
-        <input
-          id="password"
-          autoComplete="new-password"
-          className="w-full rounded-lg border-gray-300"
-          minLength={8}
-          onChange={(event) => setPassword(event.target.value)}
-          pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}"
-          required
-          type="password"
-          value={password}
-        />
-        <p className="text-sm text-gray-600">
-          Use at least 8 characters with uppercase, lowercase, number, and symbol.
+    <main className="flex min-h-screen flex-col items-center px-4 py-10 sm:py-16">
+      <div className="mb-8">
+        <Logo />
+      </div>
+      <div className="w-full max-w-md">
+        <div className="mb-6 text-center">
+          <h1 className="page-title">Choose a new password</h1>
+          <p className="page-subtitle">Pick something strong that you don't use elsewhere.</p>
+        </div>
+        <div className="card-pad sm:p-8">
+          <form className="space-y-5" onSubmit={submit}>
+            <div>
+              <label className="field-label" htmlFor="password">
+                New password
+              </label>
+              <input
+                id="password"
+                autoComplete="new-password"
+                className="input"
+                minLength={8}
+                onChange={(event) => setPassword(event.target.value)}
+                pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}"
+                required
+                type="password"
+                value={password}
+              />
+              <p className="field-hint">
+                Use at least 8 characters with uppercase, lowercase, number, and symbol.
+              </p>
+            </div>
+            {message && (
+              <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                {message}
+              </p>
+            )}
+            <button className="btn-primary w-full" disabled={isSubmitting} type="submit">
+              {isSubmitting ? 'Updating…' : 'Update password'}
+            </button>
+          </form>
+        </div>
+        <p className="mt-6 text-center text-sm">
+          <Link className="link" to="/login">
+            Back to sign in
+          </Link>
         </p>
-        <button
-          className="w-full rounded-md bg-indigo-600 py-2 text-white disabled:opacity-50"
-          disabled={isSubmitting}
-          type="submit"
-        >
-          {isSubmitting ? 'Updating...' : 'Update password'}
-        </button>
-      </form>
-      {message && <p className="mt-4 text-red-600">{message}</p>}
-      <Link className="mt-6 inline-block text-indigo-600" to="/login">
-        Back to sign in
-      </Link>
+      </div>
     </main>
   );
 }

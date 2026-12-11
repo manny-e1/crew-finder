@@ -24,8 +24,11 @@ function ProjectsPage() {
   });
 
   return (
-    <main className="mx-auto mt-8 max-w-5xl space-y-6 px-4">
-      <h1 className="text-2xl font-semibold">Projects</h1>
+    <main className="page space-y-8">
+      <div>
+        <h1 className="page-title">Projects</h1>
+        <p className="page-subtitle">Group your auditions and keep track of who is cast and crewed.</p>
+      </div>
       {currentUser?.role === Role.proDirector && (
         <ProjectForm
           onSubmit={(data) => create.mutate(data)}
@@ -34,11 +37,11 @@ function ProjectsPage() {
         />
       )}
       {isPending ? (
-        <p className="text-center">Loading projects…</p>
+        <p className="py-12 text-center text-sm text-ink-soft">Loading projects…</p>
       ) : error ? (
-        <p className="text-center text-red-600">{projectErrorMessage(error)}</p>
+        <p className="py-12 text-center text-sm text-red-600">{projectErrorMessage(error)}</p>
       ) : projects.length === 0 ? (
-        <p className="text-center text-gray-600">No projects yet. Create one to group your auditions.</p>
+        <p className="empty">No projects yet. Create one to group your auditions.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (

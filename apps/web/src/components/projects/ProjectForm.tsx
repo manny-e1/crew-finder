@@ -29,58 +29,89 @@ function ProjectForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-md bg-white p-4 shadow">
-      <h2 className="text-lg font-medium">New project</h2>
-      <input
-        className="w-full rounded border p-2 text-sm"
-        placeholder="Title (3 - 120 characters)"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        required
-        minLength={3}
-        maxLength={120}
-      />
-      <div className="flex flex-wrap gap-3">
-        <select
-          className="rounded border p-2 text-sm"
-          value={type}
-          onChange={(e) => setType(e.target.value as CreateProjectRequest['type'])}
-        >
-          {PROJECT_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {label(t)}
-            </option>
-          ))}
-        </select>
+    <form onSubmit={submit} className="card-pad space-y-4">
+      <div>
+        <h2 className="section-title">New project</h2>
+        <p className="page-subtitle">Give it a name now; you can attach auditions afterwards.</p>
+      </div>
+      <div>
+        <label className="field-label" htmlFor="project-title">
+          Title
+        </label>
         <input
-          className="rounded border p-2 text-sm"
-          placeholder="Region"
-          value={region}
-          onChange={(e) => setRegion(e.target.value)}
-        />
-        <input
-          className="rounded border p-2 text-sm"
-          type="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
+          id="project-title"
+          className="input"
+          placeholder="Title (3 - 120 characters)"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+          minLength={3}
+          maxLength={120}
         />
       </div>
-      <textarea
-        className="w-full rounded border p-2 text-sm"
-        placeholder="Description"
-        rows={3}
-        maxLength={2000}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded bg-indigo-700 px-4 py-2 text-sm text-white disabled:opacity-50"
-      >
-        {isPending ? 'Creating…' : 'Create project'}
-      </button>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className="field-label" htmlFor="project-type">
+            Type
+          </label>
+          <select
+            id="project-type"
+            className="input"
+            value={type}
+            onChange={(e) => setType(e.target.value as CreateProjectRequest['type'])}
+          >
+            {PROJECT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {label(t)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="field-label" htmlFor="project-region">
+            Region
+          </label>
+          <input
+            id="project-region"
+            className="input"
+            placeholder="Region"
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="field-label" htmlFor="project-start">
+            Start date
+          </label>
+          <input
+            id="project-start"
+            className="input"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </div>
+      </div>
+      <div>
+        <label className="field-label" htmlFor="project-description">
+          Description
+        </label>
+        <textarea
+          id="project-description"
+          className="input"
+          placeholder="Description"
+          rows={3}
+          maxLength={2000}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+      {error && <p className="field-error">{error}</p>}
+      <div className="flex justify-end">
+        <button type="submit" disabled={isPending} className="btn-primary w-full sm:w-auto">
+          {isPending ? 'Creating…' : 'Create project'}
+        </button>
+      </div>
     </form>
   );
 }

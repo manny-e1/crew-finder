@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ClockIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { getUserDetail } from '../../services/userService';
 import {
   getMyVerificationRequest,
@@ -35,7 +36,7 @@ function VerificationPanel({ userId, isOwner }: { userId: string; isOwner: boole
   const badge = user?.verification;
   if (badge && badge !== 'ENDORSED') {
     return (
-      <section className="flex items-center gap-2 rounded border bg-white p-4 text-sm">
+      <section className="card-pad flex items-center gap-3 text-sm text-ink-soft">
         <VerifiedBadge verification={badge} className="h-5" />
         <span>Your profile carries a {badge === 'VERIFIED' ? 'Verified' : 'Notable'} badge.</span>
       </section>
@@ -43,8 +44,9 @@ function VerificationPanel({ userId, isOwner }: { userId: string; isOwner: boole
   }
   if (request?.status === 'pending') {
     return (
-      <section className="rounded border bg-white p-4 text-sm">
-        Your verification request is waiting for review.
+      <section className="card-pad flex items-start gap-3 text-sm text-ink-soft">
+        <ClockIcon className="h-5 w-5 shrink-0 text-ink-muted" />
+        <span>Your verification request is waiting for review.</span>
       </section>
     );
   }
@@ -53,38 +55,51 @@ function VerificationPanel({ userId, isOwner }: { userId: string; isOwner: boole
   const valid = note.trim().length >= 20 && linkList.length >= 1 && linkList.length <= 5;
 
   return (
-    <section className="space-y-3 rounded border bg-white p-4 text-sm">
-      <h2 className="font-semibold">Get verified</h2>
+    <section className="card-pad space-y-4">
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+          <ShieldCheckIcon className="h-5 w-5" />
+        </span>
+        <div>
+          <h2 className="section-title">Get verified</h2>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Tell us who you are and link to your work. Do not send ID documents.
+          </p>
+        </div>
+      </div>
       {request?.status === 'rejected' && (
-        <p className="rounded bg-red-50 p-3 text-red-800">
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
           Your last request was not approved: {request.adminNote}
         </p>
       )}
-      <p className="text-gray-600">
-        Tell us who you are and link to your work. Do not send ID documents.
-      </p>
-      <label className="block font-medium" htmlFor="verification-note">Note</label>
-      <textarea
-        className="w-full rounded border-gray-300 text-sm"
-        id="verification-note"
-        maxLength={1000}
-        onChange={(event) => setNote(event.target.value)}
-        rows={4}
-        value={note}
-      />
-      <label className="block font-medium" htmlFor="verification-links">
-        Links (one per line, up to 5)
-      </label>
-      <textarea
-        className="w-full rounded border-gray-300 text-sm"
-        id="verification-links"
-        onChange={(event) => setLinks(event.target.value)}
-        placeholder="https://"
-        rows={3}
-        value={links}
-      />
+      <div>
+        <label className="field-label" htmlFor="verification-note">Note</label>
+        <textarea
+          className="input"
+          id="verification-note"
+          maxLength={1000}
+          onChange={(event) => setNote(event.target.value)}
+          rows={4}
+          value={note}
+        />
+        <p className="field-hint">At least 20 characters.</p>
+      </div>
+      <div>
+        <label className="field-label" htmlFor="verification-links">
+          Links
+        </label>
+        <textarea
+          className="input"
+          id="verification-links"
+          onChange={(event) => setLinks(event.target.value)}
+          placeholder="https://"
+          rows={3}
+          value={links}
+        />
+        <p className="field-hint">One per line, up to 5.</p>
+      </div>
       <button
-        className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
+        className="btn-primary w-full"
         disabled={!valid || submit.isPending}
         onClick={() => submit.mutate({ note: note.trim(), links: linkList })}
         type="button"
@@ -92,7 +107,7 @@ function VerificationPanel({ userId, isOwner }: { userId: string; isOwner: boole
         Request verification
       </button>
       {submit.error && (
-        <p className="text-red-600">Could not send your request. Check the links and try again.</p>
+        <p className="field-error">Could not send your request. Check the links and try again.</p>
       )}
     </section>
   );

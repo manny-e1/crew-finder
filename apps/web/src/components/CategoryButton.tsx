@@ -2,11 +2,8 @@ import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 
 function CatagoryButton({ text }: { text: string }) {
   return (
-    <span
-      className="mr-2 mb-2 rounded-full 
-        bg-gray-200 px-3 py-1 text-sm font-semibold text-gray-500"
-    >
-      {capitalizeFirstLetter(text)}{' '}
+    <span className="inline-flex items-center rounded-full bg-canvas px-3 py-1 text-xs font-medium text-ink-soft ring-1 ring-line ring-inset">
+      {capitalizeFirstLetter(text)}
     </span>
   );
 }

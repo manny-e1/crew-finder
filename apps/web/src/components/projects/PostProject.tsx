@@ -44,10 +44,10 @@ function PostProject({
   if (isOwner) {
     return (
       <div className="space-y-1 p-5 text-sm">
-        <label className="flex flex-wrap items-center gap-2">
-          <span className="font-light sm:text-base">Project:</span>
+        <label className="flex flex-wrap items-center gap-3">
+          <span className="text-ink-soft">Project</span>
           <select
-            className="rounded border p-1 text-sm"
+            className="input w-auto min-w-48 py-2"
             value={projectId ?? ''}
             disabled={isPending}
             onChange={(e) => mutate(e.target.value)}
@@ -60,21 +60,21 @@ function PostProject({
             ))}
           </select>
           {projectId && (
-            <Link className="text-indigo-700 hover:underline" to={`/projects/${projectId}`}>
+            <Link className="link" to={`/projects/${projectId}`}>
               Open workspace
             </Link>
           )}
         </label>
-        {error && <p className="text-red-600">{projectErrorMessage(error)}</p>}
+        {error && <p className="field-error">{projectErrorMessage(error)}</p>}
       </div>
     );
   }
 
   if (!projectId || !summary) return null;
   return (
-    <div className="flex gap-2 p-5 text-sm sm:text-base">
-      <p className="font-light">Project:</p>
-      <p>{summary.title}</p>
+    <div className="flex items-center gap-3 p-5 text-sm">
+      <p className="text-ink-soft">Project</p>
+      <p className="font-medium text-ink">{summary.title}</p>
     </div>
   );
 }

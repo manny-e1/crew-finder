@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
+import { PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 import {
   createTelegramLinkToken,
@@ -40,58 +41,61 @@ function TelegramLinkPanel() {
   if (!status?.configured) return null;
 
   return (
-    <section className="space-y-2 border-b-2 px-5 py-4">
-      <h2 className="text-xl font-bold">Telegram alerts</h2>
-      {status.linked ? (
-        <>
-          <p className="text-sm text-gray-700">
-            New auditions that match your talent, gender and region are sent to
-            your Telegram{status.botUsername ? ` by @${status.botUsername}` : ''}.
-          </p>
-          <button
-            className="rounded border border-gray-300 px-4 py-2 text-sm disabled:opacity-50"
-            disabled={disconnect.isPending}
-            onClick={() => disconnect.mutate()}
-            type="button"
-          >
-            {disconnect.isPending ? 'Disconnecting…' : 'Disconnect Telegram'}
-          </button>
-          {disconnect.error && (
-            <p className="text-sm text-red-500">{errorMessage(disconnect.error)}</p>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-gray-700">
-            Get new auditions that match your profile on Telegram.
-          </p>
-          <button
-            className="rounded bg-sky-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-            disabled={connect.isPending}
-            onClick={() => connect.mutate()}
-            type="button"
-          >
-            {connect.isPending ? 'Preparing link…' : 'Connect Telegram'}
-          </button>
-          {linkUrl && (
-            <p className="text-sm text-gray-700">
-              Press Start in Telegram to finish.{' '}
-              <a
-                className="text-indigo-700 underline"
-                href={linkUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Open Telegram
-              </a>{' '}
-              if it didn't open. The link works for 15 minutes.
+    <section>
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+          <PaperAirplaneIcon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="section-title">Telegram alerts</h2>
+              {status.linked && <span className="badge-brand">Connected</span>}
+            </div>
+            <p className="mt-1 text-sm text-ink-soft">
+              {status.linked
+                ? `New auditions that match your talent, gender and region are sent to your Telegram${
+                    status.botUsername ? ` by @${status.botUsername}` : ''
+                  }.`
+                : 'Get new auditions that match your profile on Telegram.'}
             </p>
+          </div>
+          {status.linked ? (
+            <>
+              <button
+                className="btn-secondary btn-sm"
+                disabled={disconnect.isPending}
+                onClick={() => disconnect.mutate()}
+                type="button"
+              >
+                {disconnect.isPending ? 'Disconnecting…' : 'Disconnect Telegram'}
+              </button>
+              {disconnect.error && <p className="field-error">{errorMessage(disconnect.error)}</p>}
+            </>
+          ) : (
+            <>
+              <button
+                className="btn-primary btn-sm"
+                disabled={connect.isPending}
+                onClick={() => connect.mutate()}
+                type="button"
+              >
+                {connect.isPending ? 'Preparing link…' : 'Connect Telegram'}
+              </button>
+              {linkUrl && (
+                <p className="rounded-xl bg-canvas px-4 py-3 text-sm text-ink-soft">
+                  Press Start in Telegram to finish.{' '}
+                  <a className="link" href={linkUrl} rel="noopener noreferrer" target="_blank">
+                    Open Telegram
+                  </a>{' '}
+                  if it didn't open. The link works for 15 minutes.
+                </p>
+              )}
+              {connect.error && <p className="field-error">{errorMessage(connect.error)}</p>}
+            </>
           )}
-          {connect.error && (
-            <p className="text-sm text-red-500">{errorMessage(connect.error)}</p>
-          )}
-        </>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

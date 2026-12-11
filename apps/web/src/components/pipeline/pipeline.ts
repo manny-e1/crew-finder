@@ -26,15 +26,6 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   [Status.REJECTED]: 'Rejected',
 };
 
-export const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  [Status.APPLIED]: 'bg-yellow-100 text-yellow-800',
-  [Status.SHORTLISTED]: 'bg-indigo-100 text-indigo-800',
-  [Status.CALLBACK]: 'bg-sky-100 text-sky-800',
-  [Status.OFFERED]: 'bg-purple-100 text-purple-800',
-  [Status.BOOKED]: 'bg-green-100 text-green-800',
-  [Status.REJECTED]: 'bg-red-100 text-red-800',
-};
-
 export function canTransition(from: ApplicationStatus, to: ApplicationStatus) {
   if (from === to) return true;
   if (ACTIVE_STAGES.includes(from)) {

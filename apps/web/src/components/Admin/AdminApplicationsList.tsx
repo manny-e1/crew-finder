@@ -18,55 +18,57 @@ function AdminApplicationsList() {
       ]);
     } });
 
-  if (isPending) return <p className="p-4">Loading applications…</p>;
-  if (error) return <p className="p-4 text-red-600">Could not load applications.</p>;
+  if (isPending) return <p className="py-12 text-center text-sm text-ink-soft">Loading applications…</p>;
+  if (error) return <p className="py-12 text-center text-sm text-red-600">Could not load applications.</p>;
 
   return (
-    <div>
-      <table>
-        <thead className="bg-green-200 w-full">
-          <tr className=" ">
-            <th className="border-r px-3 py-2">id</th>
-            <th className="border-r px-3 py-2">applicant</th>
-            <th className="border-r px-3 py-2">audition title</th>
-            <th className="border-r px-3 py-2">audition author</th>
-            <th className="border-r px-3 py-2">status</th>
-            <th className="border-r px-3 py-2">delete</th>
-          </tr>
-        </thead>
-        <tbody className="bg-yellow-100">
-          {applications.map((application) => (
-            <tr key={application._id}>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {application?._id}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {application?.applicantId?.fullName}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {application?.auditionPostId?.title}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {application?.auditionPostId?.author?.fullName}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                {statusLabel(application?.applicationStatus)}
-              </td>
-              <td className="border-r px-3 py-1 text-size-sm">
-                <button
-                  className="text-red-500 py-1 text-size-sm px-5"
-                  disabled={deleteMutation.isPending}
-                  onClick={() => deleteMutation.mutate(application._id)}
-                >
-                  delete
-                </button>
-              </td>
+    <section className="space-y-6">
+      <div>
+        <h2 className="page-title">Applications</h2>
+        <p className="page-subtitle">All applications across audition posts.</p>
+      </div>
+      {deleteMutation.error && (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">Could not delete the application.</p>
+      )}
+      <div className="card overflow-x-auto">
+        <table className="table-base">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Applicant</th>
+              <th>Audition</th>
+              <th>Audition author</th>
+              <th>Status</th>
+              <th>
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {deleteMutation.error && <p className="p-3 text-red-600">Could not delete the application.</p>}
-    </div>
+          </thead>
+          <tbody>
+            {applications.map((application) => (
+              <tr key={application._id} className="hover:bg-canvas/60">
+                <td><span className="font-mono text-xs text-ink-muted">{application?._id}</span></td>
+                <td className="font-medium whitespace-nowrap">{application?.applicantId?.fullName}</td>
+                <td>{application?.auditionPostId?.title}</td>
+                <td><span className="text-ink-soft">{application?.auditionPostId?.author?.fullName}</span></td>
+                <td>
+                  <span className="badge-neutral">{statusLabel(application?.applicationStatus)}</span>
+                </td>
+                <td className="text-right">
+                  <button
+                    className="btn-ghost btn-sm text-red-700 hover:bg-red-50 hover:text-red-700"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => deleteMutation.mutate(application._id)}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

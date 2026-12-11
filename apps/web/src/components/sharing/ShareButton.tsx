@@ -1,4 +1,10 @@
-import { ShareIcon } from '@heroicons/react/24/outline';
+import {
+  CheckIcon,
+  EllipsisHorizontalIcon,
+  LinkIcon,
+  PaperAirplaneIcon,
+  ShareIcon,
+} from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState } from 'react';
 import { shareUrl } from '../../services/publicService';
 
@@ -57,48 +63,51 @@ function ShareButton({
   if (!id) return null;
 
   return (
-    <div className={kind === 'audition' ? 'border-b px-5 py-3' : ''}>
+    <div className={kind === 'audition' ? 'border-b border-line-soft px-5 py-3 last:border-b-0' : ''}>
       <div className="relative inline-block" ref={containerRef}>
         <button
           aria-expanded={open}
           aria-haspopup="menu"
-          className="flex items-center gap-1 rounded-full border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50"
+          className="btn-secondary btn-sm"
           onClick={() => setOpen((value) => !value)}
           type="button"
         >
-          <ShareIcon className="h-4" />
+          <ShareIcon className="h-4 w-4" />
           Share
         </button>
         {open && (
           <div
-            className="absolute left-0 z-20 mt-2 w-52 rounded-lg border bg-white py-1 text-sm shadow-lg"
+            className="absolute left-0 z-20 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 text-sm shadow-lg shadow-ink/5"
             role="menu"
           >
             <button
-              className="block w-full px-4 py-2 text-left hover:bg-gray-50"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-ink hover:bg-canvas"
               onClick={copyLink}
               role="menuitem"
               type="button"
             >
+              {copied ? <CheckIcon className="h-4 w-4 text-brand-600" /> : <LinkIcon className="h-4 w-4 text-ink-muted" />}
               {copied ? 'Link copied' : 'Copy link'}
             </button>
             <a
-              className="block px-4 py-2 hover:bg-gray-50"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-ink hover:bg-canvas"
               href={telegramUrl}
               onClick={() => setOpen(false)}
               rel="noopener noreferrer"
               role="menuitem"
               target="_blank"
             >
+              <PaperAirplaneIcon className="h-4 w-4 text-ink-muted" />
               Share on Telegram
             </a>
             {canNativeShare && (
               <button
-                className="block w-full px-4 py-2 text-left hover:bg-gray-50"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-ink hover:bg-canvas"
                 onClick={nativeShare}
                 role="menuitem"
                 type="button"
               >
+                <EllipsisHorizontalIcon className="h-4 w-4 text-ink-muted" />
                 More options…
               </button>
             )}

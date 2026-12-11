@@ -1,4 +1,4 @@
-import { XMarkIcon } from '@heroicons/react/24/solid';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import {
   useMutation,
   useQuery,
@@ -74,130 +74,154 @@ function ApplicationDetail({
 
   return (
     <>
-      <div className="z-100 fixed inset-0 bg-black opacity-70"></div>
-      <div className="z-100 fixed top-[50%] left-[50%] w-[80%] -translate-x-[50%] -translate-y-[50%] transform  rounded bg-gray-200 md:w-[40%]">
-        <div className="flex justify-end ">
+      <div className="fixed inset-0 z-100 bg-ink/40 backdrop-blur-[2px]"></div>
+      <div
+        className="fixed top-1/2 left-1/2 z-100 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card border border-line bg-white"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Application details"
+      >
+        <div className="sticky top-0 flex items-center justify-between border-b border-line-soft bg-white px-5 py-4 md:px-6">
+          <h2 className="section-title">Application</h2>
           <XMarkIcon
-            className="mt-2 mr-2 h-7 w-7 cursor-pointer hover:text-red-500 "
+            className="h-9 w-9 cursor-pointer rounded-full p-2 text-ink-soft hover:bg-canvas hover:text-ink"
+            role="button"
+            aria-label="Close"
             onClick={clickHandler}
           />
         </div>
         {isPending && (
-          <div className="flex h-full w-full items-center justify-center">
-            <MoonLoader />{' '}
+          <div className="flex items-center justify-center py-12">
+            <MoonLoader size={32} color="#0f5c45" />
           </div>
         )}
         {error && (
-          <div className="flex h-full w-full items-center justify-center">
-            <div className="text-red-500-text-sm">
+          <div className="px-5 py-8 text-center md:px-6">
+            <p className="field-error">
               {(error as import('axios').AxiosError<any>).response?.data!['message']}
-            </div>
+            </p>
           </div>
         )}
         {isSuccess && (
-          <div className="px-5 py-5">
-            <p className="">Application Letter:</p>
-            <p className="text-size-sm pt-1 font-light line-clamp-3">
-              {application?.applicationLetter}
-            </p>
-            <ApplicationSelfTape applicationId={applicationId} canUpload={false} />
-            <div className="my-2 flex items-center space-x-2">
-              <p className="">Application Status:</p>
-              <StatusBadge status={application.applicationStatus} />
+          <div className="space-y-6 px-5 py-5 md:px-6">
+            <div className="flex items-center gap-3">
+              <span className="avatar h-12 w-12 text-base">
+                {application?.applicantId?.fullName?.charAt(0)?.toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate font-semibold text-ink">
+                    {application?.applicantId?.fullName}
+                  </p>
+                  <VerifiedBadge verification={application?.applicantId?.verification} />
+                </div>
+                <p className="text-sm text-ink-soft">
+                  {capitalizeFirstLetter(application?.applicantId?.talent!)}
+                </p>
+              </div>
+              <StatusBadge className="shrink-0" status={application.applicationStatus} />
             </div>
+
+            <div>
+              <h3 className="text-xs font-medium tracking-wide text-ink-muted">Application letter</h3>
+              <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink">
+                {application?.applicationLetter}
+              </p>
+            </div>
+
+            <ApplicationSelfTape applicationId={applicationId} canUpload={false} />
+
+            <div>
+              <h3 className="text-xs font-medium tracking-wide text-ink-muted">About the applicant</h3>
+              <dl className="mt-2 divide-y divide-line-soft rounded-xl border border-line-soft text-sm">
+                <div className="flex justify-between gap-4 px-4 py-2.5">
+                  <dt className="text-ink-soft">Name</dt>
+                  <dd className="truncate font-medium text-ink">{application?.applicantId?.fullName}</dd>
+                </div>
+                <div className="flex justify-between gap-4 px-4 py-2.5">
+                  <dt className="text-ink-soft">Email</dt>
+                  <dd className="truncate font-medium text-ink">{application?.applicantId?.email!}</dd>
+                </div>
+                <div className="flex justify-between gap-4 px-4 py-2.5">
+                  <dt className="text-ink-soft">Role</dt>
+                  <dd className="truncate font-medium text-ink">{application?.applicantId?.role}</dd>
+                </div>
+                <div className="flex justify-between gap-4 px-4 py-2.5">
+                  <dt className="text-ink-soft">Talent</dt>
+                  <dd className="truncate font-medium text-ink">
+                    {capitalizeFirstLetter(application?.applicantId?.talent!)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
             {application?.statusHistory?.length ? (
-              <div className="my-4">
-                <h3 className="pb-2">Status history</h3>
-                <ol className="space-y-2 border-l border-gray-300 pl-4">
+              <div>
+                <h3 className="text-xs font-medium tracking-wide text-ink-muted">Status history</h3>
+                <ol className="mt-2 space-y-3 border-l-2 border-line-soft pl-4">
                   {application.statusHistory.map((event, index) => (
-                    <li className="text-sm text-gray-700" key={`${event.changedAt}-${index}`}>
-                      <span className="font-medium">
+                    <li className="relative text-sm text-ink-soft" key={`${event.changedAt}-${index}`}>
+                      <span className="absolute top-1.5 -left-[21px] h-2 w-2 rounded-full bg-brand-500" />
+                      <span className="font-medium text-ink">
                         {statusLabel(event.status)}
                       </span>
-                      <span> · {new Date(event.changedAt).toLocaleString()}</span>
-                      {event.changedBy?.fullName && <span> · {event.changedBy.fullName}</span>}
-                      {event.note && <p className="text-gray-600 italic">{event.note}</p>}
+                      <span className="text-ink-muted"> · {new Date(event.changedAt).toLocaleString()}</span>
+                      {event.changedBy?.fullName && (
+                        <span className="text-ink-muted"> · {event.changedBy.fullName}</span>
+                      )}
+                      {event.note && <p className="mt-0.5 text-ink-soft italic">{event.note}</p>}
                     </li>
                   ))}
                 </ol>
               </div>
             ) : null}
-            <h3 className="pb-1">About the Applicant: </h3>
-            <div className="space-y-1 pl-3 font-light">
-              <div className="flex space-x-2 ">
-                <p className="md:text-size-sm text-sm">Name: </p>
-                <div className="flex space-x-1">
-                  <p className="md:text-size-sm text-sm text-blue-400">
-                    {application?.applicantId?.fullName}
-                  </p>
-                  <VerifiedBadge verification={application?.applicantId?.verification} />
-                </div>
+
+            <form className="space-y-4 rounded-xl bg-canvas p-4" onSubmit={submitHandler}>
+              <label className="block">
+                <span className="field-label">Move to</span>
+                <select
+                  className="input"
+                  disabled={isUpdating}
+                  onChange={(e) => setNextStatus(e.target.value as ApplicationStatus | '')}
+                  value={nextStatus}
+                >
+                  <option value="">Choose a stage</option>
+                  {allowedTargets(application.applicationStatus).map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="field-label">
+                  Note <span className="font-normal text-ink-muted">(optional)</span>
+                </span>
+                <textarea
+                  className="input"
+                  disabled={isUpdating}
+                  maxLength={500}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  value={note}
+                />
+              </label>
+              <div className="flex items-center justify-end gap-3">
+                {isUpdating && <p className="text-sm text-ink-soft">Updating...</p>}
+                <button
+                  className="btn-primary"
+                  disabled={isUpdating || !nextStatus}
+                  type="submit"
+                >
+                  Move
+                </button>
               </div>
-              <div className="flex space-x-2">
-                <p className="md:text-size-sm text-sm">Email: </p>
-                <p className="md:text-size-sm text-sm">
-                  {application?.applicantId?.email!}
-                </p>
-              </div>
-              <div className="flex space-x-2">
-                <p className="md:text-size-sm text-sm">Role: </p>
-                <p className="md:text-size-sm text-sm">
-                  {application?.applicantId?.role}
-                </p>
-              </div>
-              <div className="flex space-x-2">
-                <p className="md:text-size-sm text-sm">Talent: </p>
-                <p className="md:text-size-sm text-sm">
-                  {capitalizeFirstLetter(application?.applicantId?.talent!)}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 md:mt-8">
-              <form className="space-y-2" onSubmit={submitHandler}>
-                <label className="block text-sm">
-                  Move to
-                  <select
-                    className="mt-1 block w-full rounded border-gray-300 py-1 text-sm"
-                    disabled={isUpdating}
-                    onChange={(e) => setNextStatus(e.target.value as ApplicationStatus | '')}
-                    value={nextStatus}
-                  >
-                    <option value="">Choose a stage</option>
-                    {allowedTargets(application.applicationStatus).map((status) => (
-                      <option key={status} value={status}>
-                        {STATUS_LABELS[status]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm">
-                  Note (optional)
-                  <textarea
-                    className="mt-1 block w-full rounded border-gray-300 text-sm"
-                    disabled={isUpdating}
-                    maxLength={500}
-                    onChange={(e) => setNote(e.target.value)}
-                    rows={2}
-                    value={note}
-                  />
-                </label>
-                <div className="flex items-center justify-end space-x-3">
-                  {isUpdating && <p className="text-sm">Updating...</p>}
-                  <button
-                    className="rounded-full bg-indigo-600 py-0.5 px-10 text-white disabled:opacity-50"
-                    disabled={isUpdating || !nextStatus}
-                    type="submit"
-                  >
-                    Move
-                  </button>
-                </div>
-              </form>
               {updateError && (
-                <p className="text-sm text-red-500">
+                <p className="field-error">
                   {updateError.response?.data!['message']}
                 </p>
               )}
-            </div>
+            </form>
           </div>
         )}
       </div>

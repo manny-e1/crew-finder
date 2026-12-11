@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { createApplication } from '../services/applicationService';
 import { AxiosError } from 'axios';
 import { uploadSelfTape, validateMediaFile } from '../services/mediaService';
+import { CloudArrowUpIcon, VideoCameraIcon } from '@heroicons/react/24/outline';
 
 function Apply() {
   const [applicationLetter, setApplicationLetter] = useState('');
@@ -68,42 +69,40 @@ function Apply() {
     });
   };
   return (
-    <div className="fixed top-[50%] left-[50%] transform -translate-x-[50%] -translate-y-[50%] ">
-      <form onSubmit={submitHandler}>
-        <div className="space-y-3 mx-4">
-          <label
-            htmlFor="applicationLetter"
-            className="block text sm font-medium text-gray-700"
-          >
-            Application Letter
+    <div className="page-narrow">
+      <h1 className="page-title">Apply to this audition</h1>
+      <p className="page-subtitle">
+        Introduce yourself and explain why you’re a strong candidate for this role.
+      </p>
+      <form className="card-pad mt-6 space-y-6" onSubmit={submitHandler}>
+        <div>
+          <label htmlFor="applicationLetter" className="field-label">
+            Application letter
           </label>
-
-          <p className="text-sm font-light">
-            Introduce yourself and explain why you’re a strong candidate for
-            this role.{' '}
+          <textarea
+            className="input min-h-48 resize-y"
+            rows={8}
+            cols={80}
+            minLength={25}
+            maxLength={500}
+            name="applicationLetter"
+            id="applicationLetter"
+            placeholder="Hi, I'm…"
+            required
+            value={applicationLetter}
+            onChange={(e) => setApplicationLetter(e.target.value)}
+          />
+          <p className="field-hint flex justify-between">
+            <span>Between 25 and 500 characters.</span>
+            <span>{applicationLetter.length}/500</span>
           </p>
-          <div className="mt-2">
-            <textarea
-              className="w-full border-gray-300  rounded-lg shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-              rows={8}
-              cols={80}
-              minLength={25}
-              maxLength={500}
-              name="applicationLetter"
-              id="applicationLetter"
-              required
-              value={applicationLetter}
-              onChange={(e) => setApplicationLetter(e.target.value)}
-            />
-          </div>
           {error && (error as import('axios').AxiosError<any>).response?.data!['message']!['applicationLetter'] && (
-            <p className="text-sm text-red-600">
+            <p className="field-error">
               {(error as import('axios').AxiosError<any>).response?.data!['message']!['applicationLetter']}
             </p>
           )}
           {error && (error as import('axios').AxiosError<any>).response?.data!['message']!['auditionPostId'] && (
-            <p className="text-sm text-red-600">
+            <p className="field-error">
               {(error as import('axios').AxiosError<any>).response?.data!['message']!['auditionPostId']}
             </p>
           )}
@@ -111,59 +110,79 @@ function Apply() {
             (error as import('axios').AxiosError<any>).response?.data &&
             !(error as import('axios').AxiosError<any>).response?.data!['message']!['applicationLetter'] &&
             !(error as import('axios').AxiosError<any>).response?.data!['message']!['auditionPostId'] && (
-              <p className="text-sm text-red-600">
+              <p className="field-error">
                 {(error as import('axios').AxiosError<any>).response?.data!['message']}
               </p>
             )}
-          <div>
-            <label
-              htmlFor="selfTape"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Self-tape (optional)
-            </label>
+        </div>
+        <div>
+          <span className="field-label">
+            Self-tape <span className="font-normal text-ink-muted">(optional)</span>
+          </span>
+          <label
+            htmlFor="selfTape"
+            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line bg-canvas px-6 py-8 text-center transition-colors hover:border-brand-300 hover:bg-brand-50"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-600 ring-1 ring-line">
+              {selfTape ? (
+                <VideoCameraIcon className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <CloudArrowUpIcon className="h-5 w-5" aria-hidden="true" />
+              )}
+            </span>
+            {selfTape ? (
+              <>
+                <span className="max-w-full truncate text-sm font-medium text-ink">{selfTape.name}</span>
+                <span className="text-xs text-ink-muted">Click to choose a different video</span>
+              </>
+            ) : (
+              <>
+                <span className="text-sm font-medium text-ink">
+                  <span className="text-brand-600">Choose a video</span> to upload
+                </span>
+                <span className="text-xs text-ink-muted">MP4, WebM or MOV</span>
+              </>
+            )}
             <input
               id="selfTape"
               type="file"
               accept=".mp4,.webm,.mov,video/*"
+              className="sr-only"
               onChange={(e) => {
                 setSelfTape(e.target.files?.[0] ?? null);
                 setSelfTapeError(null);
               }}
             />
-            {selfTapeError && <p className="text-sm text-red-600">{selfTapeError}</p>}
-            {tapeProgress !== null && (
-              <p className="text-sm">Uploading self-tape {tapeProgress}%</p>
-            )}
-          </div>
-          {notice && (
-            <div className="text-sm text-amber-700">
-              <p>{notice}</p>
-              <button
-                type="button"
-                className="underline"
-                onClick={() => navigate(`/auditions/${id}`)}
-              >
-                Continue
-              </button>
+          </label>
+          {selfTapeError && <p className="field-error">{selfTapeError}</p>}
+          {tapeProgress !== null && (
+            <div className="mt-3">
+              <p className="text-xs text-ink-soft">Uploading self-tape {tapeProgress}%</p>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line-soft">
+                <div className="h-full rounded-full bg-brand-600" style={{ width: `${tapeProgress}%` }} />
+              </div>
             </div>
           )}
         </div>
-        <div className="m-5 flex items-center justify-center">
-          <button
-            type="submit"
-            className="w-full py-2 px-4 
-                                    border border-transparent rounded-full shadow-sm 
-                                    font-medium text-white bg-indigo-600 hover:bg-indigo-700 
-                                    disabled:opacity-50
-                                    focus:outline-none focus:ring-2 focus:ring-offset-2 
-                                    text-md
-                                    focus:ring-indigo-500"
-            disabled={isPending || tapeProgress !== null || notice !== null}
-          >
-            {isPending || tapeProgress !== null ? 'Loading...' : 'Apply'}
-          </button>
-        </div>
+        {notice && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <p>{notice}</p>
+            <button
+              type="button"
+              className="mt-2 font-medium underline"
+              onClick={() => navigate(`/auditions/${id}`)}
+            >
+              Continue
+            </button>
+          </div>
+        )}
+        <button
+          type="submit"
+          className="btn-primary w-full"
+          disabled={isPending || tapeProgress !== null || notice !== null}
+        >
+          {isPending || tapeProgress !== null ? 'Sending...' : 'Send application'}
+        </button>
       </form>
     </div>
   );

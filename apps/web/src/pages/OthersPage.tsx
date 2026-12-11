@@ -6,7 +6,8 @@ import {
 import { useAtom } from 'jotai';
 import { FormEvent, useState } from 'react';
 import { RegionDropdown } from 'react-country-region-selector';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeftIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { BeatLoader } from 'react-spinners';
 import {
   talentsAtom,
@@ -96,19 +97,25 @@ function OthersPage() {
   };
 
   return (
-    <div>
+    <div className="page-narrow">
       <PostSteps step1 step2 step3 />
-      <div className="mt-10 px-5 md:mx-auto md:mt-20 md:max-w-4xl md:px-0">
-        <form onSubmit={submitHandler}>
-          <div className="space-y-2 border-b border-indigo-300 py-3">
-            <label htmlFor="ageRange" className="block font-medium ">
-              Age range
-            </label>
-            <p className="text-sm font-light">How old should the talent be?</p>
-            <div className="mt-2 flex items-center space-x-2">
-              <p className="text-sm">Min age</p>
+      <div className="mb-6">
+        <h1 className="page-title">Who are you looking for?</h1>
+        <p className="page-subtitle">
+          Set the requirements talent should meet to apply for this role.
+        </p>
+      </div>
+      <form className="card-pad divide-y divide-line-soft" onSubmit={submitHandler}>
+        <div className="pb-6">
+          <label htmlFor="ageRange" className="field-label">
+            Age range
+          </label>
+          <p className="text-sm text-ink-soft">How old should the talent be?</p>
+          <div className="mt-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="w-16 shrink-0 text-sm text-ink-soft">Min age</span>
               <input
-                className="flex-grow"
+                className="flex-grow accent-brand-600"
                 type="range"
                 name="ageRange"
                 id="ageRange"
@@ -121,15 +128,17 @@ function OthersPage() {
                   setAgeRange({ max: +e.target.value, min: +e.target.value })
                 }
               />
-              <p className="">{ageRange.min}</p>
+              <span className="badge-brand w-12 justify-center">{ageRange.min}</span>
             </div>
-            <div className="mt-2 flex items-center space-x-2">
-              <p className="text-sm">Max age</p>
+            <div className="flex items-center gap-3">
+              <label htmlFor="ageRangeMax" className="w-16 shrink-0 text-sm text-ink-soft">
+                Max age
+              </label>
               <input
-                className="flex-grow"
+                className="flex-grow accent-brand-600"
                 type="range"
                 name="ageRange"
-                id="ageRange"
+                id="ageRangeMax"
                 min={ageRange.min}
                 max="80"
                 list="tickmarks"
@@ -139,133 +148,147 @@ function OthersPage() {
                   setAgeRange({ ...ageRange, max: +e.target.value })
                 }
               />
-              <p className="">{ageRange.max}</p>
+              <span className="badge-brand w-12 justify-center">{ageRange.max}</span>
             </div>
           </div>
-          <div className="space-y-2 border-b border-indigo-300 py-3">
-            <label htmlFor="endorsementCount" className="block font-medium ">
-              Endorsement count
-            </label>
-            <p className="text-sm font-light">
-              How many endorsements should the talent have?
-            </p>
-            <div className="mt-2 flex items-center space-x-2">
-              <input
-                className="flex-grow"
-                type="range"
-                name="endorsementCount"
-                id="endorsementCount"
-                min="0"
-                max="20"
-                required
-                value={endorsementCount}
-                onChange={(e) => setEndorsementCount(+e.target.value)}
-              />
-              <p className="">{endorsementCount}</p>
-            </div>
-          </div>
-          <div className="space-y-2 border-b border-indigo-300 py-3">
-            <label htmlFor="ageRange" className="block font-medium ">
-              Languages
-            </label>
-            <div className="space-y-3">
-              <p className="text-sm font-light ">
-                What languages should the talent speak?
-              </p>
-              <input
-                type="text"
-                className="h-8 w-full rounded-full border-indigo-500 outline-none focus:border-indigo-700"
-                value={searchedLang}
-                onChange={(e) => setSearchedLang(e.target.value)}
-              />
-              <div className="mt-1">
-                {addedLanguages.length > 0 && (
-                  <p className="text-sm text-gray-600">Selected talents</p>
-                )}
+        </div>
 
-                <div className="mb-5 flex flex-wrap">
-                  {addedLanguages?.map((lang) => (
-                    <Tag text={lang} removeTag={removeLanguage} />
-                  ))}
-                </div>
-              </div>
-              <div className="mb-5 flex flex-wrap">
-                {filteredLangs?.map((lang) => (
-                  <Tag text={lang} addTag={addLanguage} />
+        <div className="py-6">
+          <label htmlFor="endorsementCount" className="field-label">
+            Endorsement count
+          </label>
+          <p className="text-sm text-ink-soft">
+            How many endorsements should the talent have?
+          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <input
+              className="flex-grow accent-brand-600"
+              type="range"
+              name="endorsementCount"
+              id="endorsementCount"
+              min="0"
+              max="20"
+              required
+              value={endorsementCount}
+              onChange={(e) => setEndorsementCount(+e.target.value)}
+            />
+            <span className="badge-brand w-12 justify-center">{endorsementCount}</span>
+          </div>
+        </div>
+
+        <div className="py-6">
+          <label htmlFor="languageSearch" className="field-label">
+            Languages
+          </label>
+          <p className="text-sm text-ink-soft">
+            What languages should the talent speak?
+          </p>
+          <div className="relative mt-4">
+            <MagnifyingGlassIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            />
+            <input
+              id="languageSearch"
+              type="text"
+              className="input rounded-full pl-10"
+              placeholder="Search languages"
+              value={searchedLang}
+              onChange={(e) => setSearchedLang(e.target.value)}
+            />
+          </div>
+          {addedLanguages.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-2 text-xs font-medium text-ink-muted">Selected languages</p>
+              <div className="flex flex-wrap gap-2">
+                {addedLanguages?.map((lang) => (
+                  <Tag key={lang} text={lang} removeTag={removeLanguage} />
                 ))}
               </div>
             </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {filteredLangs?.map((lang) => (
+              <Tag key={lang} text={lang} addTag={addLanguage} />
+            ))}
+            {filteredLangs.length === 0 && (
+              <p className="text-sm text-ink-muted">No languages match your search.</p>
+            )}
           </div>
-          <div className="space-y-2 border-b border-indigo-300 py-3">
-            <label htmlFor="ageRange" className="block font-medium ">
-              Gender
-            </label>
-            <p className="text-sm font-light">
-              Which gender is qualified for this role?
-            </p>
+        </div>
 
-            <div className="mt-1 flex lg:inline-block">
-              {Object.values(Gender).map((item) => (
-                <div key={item}>
-                  <label className="inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      onChange={() => onChangeItem(item)}
-                    />
-                    <p className="mx-2">
-                      {item
-                        .toLowerCase()
-                        .replace(/(?:^|\s)\S/g, (char) => char.toUpperCase())}
-                    </p>
-                  </label>
-                </div>
-              ))}
-            </div>
+        <fieldset aria-label="Gender" className="py-6">
+          <div className="field-label">Gender</div>
+          <p className="text-sm text-ink-soft">
+            Which gender is qualified for this role?
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {Object.values(Gender).map((item) => (
+              <label
+                key={item}
+                className={`chip has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300 ${
+                  gender.includes(item) ? 'chip-active' : ''
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={gender.includes(item)}
+                  onChange={() => onChangeItem(item)}
+                />
+                {item
+                  .toLowerCase()
+                  .replace(/(?:^|\s)\S/g, (char) => char.toUpperCase())}
+              </label>
+            ))}
           </div>
-          <div className="space-y-2 border-b border-indigo-300 py-3">
-            <label htmlFor="region" className="block font-medium">
-              Region
-            </label>
-            <p className="text-sm font-light">
-              Where should the talent be located?
-            </p>
+        </fieldset>
 
-            <div className="relative">
-              <RegionDropdown
-                disableWhenEmpty={false}
-                countryValueType="short"
-                className='block appearance-none w-full bg-gray-200 border border-gray-200 text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-gray-500"'
-                country="ET"
-                value={region}
-                onChange={(val) => setRegion(val)}
-              />
-            </div>
+        <div className="py-6">
+          <label htmlFor="region" className="field-label">
+            Region
+          </label>
+          <p className="mb-4 text-sm text-ink-soft">
+            Where should the talent be located?
+          </p>
+          <RegionDropdown
+            id="region"
+            disableWhenEmpty={false}
+            countryValueType="short"
+            className="input"
+            country="ET"
+            value={region}
+            onChange={(val) => setRegion(val)}
+          />
+        </div>
+
+        {error?.message && (
+          <div className="pt-6">
+            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error.message}
+            </p>
           </div>
-          <div className="mt-4 flex items-center justify-end">
-            <button
-              type="submit"
-              className="text-md w-48 rounded-full 
-            
-                                    border border-transparent bg-indigo-600 py-2 
-                                    px-4 font-medium text-white 
-                                    shadow-sm
-                                    hover:bg-indigo-700 
-                                    focus:outline-none focus:ring-2 focus:ring-indigo-500 
-                                    focus:ring-offset-2
-                                    disabled:opacity-50"
-              disabled={
-                gender.length <= 0 ||
-                region === '' ||
-                addedLanguages.length <= 0 ||
-                isPending
-              }
-            >
-              {isPending ? <BeatLoader size={10} color="white" /> : 'Submit'}
-            </button>
-          </div>
-        </form>
-        <div className="text-red-500-text-sm">{error?.message}</div>
-      </div>
+        )}
+
+        <div className="flex flex-col-reverse gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <Link className="btn-ghost" to="/post/talents">
+            <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
+            Back
+          </Link>
+          <button
+            type="submit"
+            className="btn-primary min-w-40"
+            disabled={
+              gender.length <= 0 ||
+              region === '' ||
+              addedLanguages.length <= 0 ||
+              isPending
+            }
+          >
+            {isPending ? <BeatLoader size={8} color="white" /> : 'Publish role'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -13,58 +13,65 @@ function RosterTable({
   removingId?: string;
 }) {
   return (
-    <section>
-      <h3 className="mb-2 text-base font-medium">{title}</h3>
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h3 className="section-title">{title}</h3>
+        <span className="badge-neutral">{members.length}</span>
+      </div>
       {members.length === 0 ? (
-        <p className="text-sm text-gray-500">Nobody yet.</p>
+        <p className="empty py-8">Nobody yet.</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-gray-500">
-            <tr>
-              <th className="py-1 pr-2 font-normal">Name</th>
-              <th className="py-1 pr-2 font-normal">Role</th>
-              <th className="py-1 pr-2 font-normal">Source</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((member) => (
-              <tr key={member._id} className="border-t">
-                <td className="py-2 pr-2">
-                  {member.user ? (
-                    <Link className="text-indigo-700 hover:underline" to={`/profile/${member.user._id}`}>
-                      {member.name}
-                    </Link>
-                  ) : (
-                    member.name
-                  )}
-                </td>
-                <td className="py-2 pr-2">{member.roleTitle}</td>
-                <td className="py-2 pr-2 text-gray-600">
-                  {member.source === 'booked' ? (
-                    <>
-                      Booked
-                      {member.bookedAt ? ` ${new Date(member.bookedAt).toLocaleDateString()}` : ''}
-                    </>
-                  ) : (
-                    'Added manually'
-                  )}
-                </td>
-                <td className="py-2 text-right">
-                  {member.source === 'manual' && (
-                    <button
-                      className="text-red-600 hover:underline disabled:opacity-50"
-                      disabled={removingId === member._id}
-                      onClick={() => onRemove(member._id)}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </td>
+        <div className="card overflow-x-auto">
+          <table className="table-base">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Source</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {members.map((member) => (
+                <tr key={member._id} className="last:[&>td]:border-b-0">
+                  <td className="font-medium">
+                    {member.user ? (
+                      <Link className="link" to={`/profile/${member.user._id}`}>
+                        {member.name}
+                      </Link>
+                    ) : (
+                      member.name
+                    )}
+                  </td>
+                  <td>{member.roleTitle}</td>
+                  <td>
+                    {member.source === 'booked' ? (
+                      <span className="badge-brand">
+                        Booked
+                        {member.bookedAt ? ` ${new Date(member.bookedAt).toLocaleDateString()}` : ''}
+                      </span>
+                    ) : (
+                      <span className="badge-neutral">Added manually</span>
+                    )}
+                  </td>
+                  <td className="text-right">
+                    {member.source === 'manual' && (
+                      <button
+                        className="btn-ghost btn-sm text-red-700 hover:bg-red-50 hover:text-red-700"
+                        disabled={removingId === member._id}
+                        onClick={() => onRemove(member._id)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

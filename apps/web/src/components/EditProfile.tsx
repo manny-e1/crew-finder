@@ -2,6 +2,7 @@ import { AxiosError } from 'axios';
 import { useMutation } from '@tanstack/react-query';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { RegionDropdown } from 'react-country-region-selector';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import { useAtom } from 'jotai';
 import { editButtonVisibilityAtom } from '../atoms/changeElementVIsibilityAtoms';
 import { IUser, updateUser } from '../services/userService';
@@ -80,146 +81,157 @@ function EditProfile({
   };
 
   return (
-    <div className="absolute inset-x-6 max-h-[90vh] overflow-y-auto bg-white md:inset-x-10 lg:inset-x-1/3">
-      <div className="flex justify-between border-b p-5">
-        <h2>Edit profile</h2>
+    <div className="card flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line-soft px-5 py-4 md:px-6">
+        <div>
+          <h2 className="section-title">Edit profile</h2>
+          <p className="text-sm text-ink-soft">Update how you appear to directors and crews.</p>
+        </div>
         <button
-          className="cursor-pointer text-xl"
+          aria-label="Close"
+          className="btn-ghost h-9 w-9 p-0"
           onClick={() => setEditButtonVisibility({ display: 'hidden' })}
           type="button"
         >
-          Close
+          <XMarkIcon className="h-5 w-5" />
         </button>
       </div>
-      <form className="space-y-4 p-5" onSubmit={submitHandler}>
-        <div>
-          <label className="block font-medium text-gray-700" htmlFor="fullName">
-            Full name
-          </label>
-          <input
-            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-            id="fullName"
-            maxLength={100}
-            minLength={3}
-            required
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-          />
-        </div>
-        <div>
-          <label className="block font-medium text-gray-700" htmlFor="bio">
-            Bio
-          </label>
-          <textarea
-            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-            id="bio"
-            maxLength={1000}
-            rows={4}
-            value={bio}
-            onChange={(event) => setBio(event.target.value)}
-          />
-        </div>
-        <div>
-          <label className="mb-2 block font-medium text-gray-700" htmlFor="region">
-            Region
-          </label>
-          <RegionDropdown
-            countryValueType={(user.address?.country || 'ET').length === 2 ? 'short' : 'full'}
-            country={user.address?.country || 'ET'}
-            value={region}
-            onChange={(value) => setRegion(value)}
-          />
-        </div>
-        <div>
-          <label className="block font-medium text-gray-700" htmlFor="profileLinks">
-            Portfolio links
-          </label>
-          <textarea
-            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-            id="profileLinks"
-            maxLength={2000}
-            placeholder="One https:// link per line"
-            rows={3}
-            value={links}
-            onChange={(event) => setLinks(event.target.value)}
-          />
-        </div>
-        <div>
-          <label className="block font-medium text-gray-700" htmlFor="showcaseVids">
-            Video links
-          </label>
-          <textarea
-            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-            id="showcaseVids"
-            maxLength={2000}
-            placeholder="One https:// link per line"
-            rows={3}
-            value={showcaseVids}
-            onChange={(event) => setShowcaseVids(event.target.value)}
-          />
-        </div>
-        <div>
-          <label className="block font-medium text-gray-700" htmlFor="certifications">
-            Certifications
-          </label>
-          <textarea
-            className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-            id="certifications"
-            maxLength={2000}
-            placeholder="One certification per line"
-            rows={3}
-            value={certifications}
-            onChange={(event) => setCertifications(event.target.value)}
-          />
-        </div>
-        {error && (
-          <p className="text-sm text-red-600">
-            {(error as import('axios').AxiosError<any>).response?.data?.message || error.message}
-          </p>
-        )}
-        <div className="flex justify-end border-t pt-3">
-          <button
-            className="rounded-full bg-indigo-500 py-2 px-5 text-white disabled:opacity-50"
-            disabled={isPending}
-            type="submit"
-          >
-            {isPending ? 'Saving...' : 'Save profile'}
-          </button>
-        </div>
-      </form>
-      <form className="space-y-3 border-t p-5" onSubmit={submitPhotos}>
-        <div>
-          <label className="block font-medium text-gray-700" htmlFor="showcasePhotos">
-            Showcase photos
-          </label>
-          <p className="text-sm text-gray-500">Selecting photos replaces the current showcase gallery.</p>
-          <input
-            accept="image/jpeg,image/png"
-            className="mt-2 block w-full text-sm"
-            id="showcasePhotos"
-            multiple
-            onChange={handlePhotosChange}
-            type="file"
-          />
-          {showcasePhotos.length > 0 && (
-            <p className="mt-1 text-sm text-gray-600">{showcasePhotos.length} photos selected</p>
-          )}
-          {(photoError || photoUploadError) && (
-            <p className="mt-2 text-sm text-red-600">
-              {photoError || photoUploadError?.response?.data?.message || photoUploadError?.message}
+      <div className="overflow-y-auto">
+        <form className="space-y-5 px-5 py-5 md:px-6" onSubmit={submitHandler}>
+          <div>
+            <label className="field-label" htmlFor="fullName">
+              Full name
+            </label>
+            <input
+              className="input"
+              id="fullName"
+              maxLength={100}
+              minLength={3}
+              required
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="bio">
+              Bio
+            </label>
+            <textarea
+              className="input"
+              id="bio"
+              maxLength={1000}
+              rows={4}
+              value={bio}
+              onChange={(event) => setBio(event.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="region">
+              Region
+            </label>
+            <RegionDropdown
+              className="input"
+              countryValueType={(user.address?.country || 'ET').length === 2 ? 'short' : 'full'}
+              country={user.address?.country || 'ET'}
+              id="region"
+              value={region}
+              onChange={(value) => setRegion(value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="profileLinks">
+              Portfolio links
+            </label>
+            <textarea
+              className="input"
+              id="profileLinks"
+              maxLength={2000}
+              placeholder="One https:// link per line"
+              rows={3}
+              value={links}
+              onChange={(event) => setLinks(event.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="showcaseVids">
+              Video links
+            </label>
+            <textarea
+              className="input"
+              id="showcaseVids"
+              maxLength={2000}
+              placeholder="One https:// link per line"
+              rows={3}
+              value={showcaseVids}
+              onChange={(event) => setShowcaseVids(event.target.value)}
+            />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="certifications">
+              Certifications
+            </label>
+            <textarea
+              className="input"
+              id="certifications"
+              maxLength={2000}
+              placeholder="One certification per line"
+              rows={3}
+              value={certifications}
+              onChange={(event) => setCertifications(event.target.value)}
+            />
+          </div>
+          {error && (
+            <p className="field-error">
+              {(error as import('axios').AxiosError<any>).response?.data?.message || error.message}
             </p>
           )}
-        </div>
-        <div className="flex justify-end">
-          <button
-            className="rounded-full border border-indigo-500 px-5 py-2 text-indigo-700 disabled:opacity-50"
-            disabled={!showcasePhotos.length || isSavingPhotos}
-            type="submit"
-          >
-            {isSavingPhotos ? 'Uploading…' : 'Replace showcase photos'}
-          </button>
-        </div>
-      </form>
+          <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
+            <button
+              className="btn-ghost"
+              onClick={() => setEditButtonVisibility({ display: 'hidden' })}
+              type="button"
+            >
+              Cancel
+            </button>
+            <button className="btn-primary" disabled={isPending} type="submit">
+              {isPending ? 'Saving…' : 'Save profile'}
+            </button>
+          </div>
+        </form>
+        <form className="space-y-4 border-t border-line-soft bg-canvas/60 px-5 py-5 md:px-6" onSubmit={submitPhotos}>
+          <div>
+            <label className="field-label" htmlFor="showcasePhotos">
+              Showcase photos
+            </label>
+            <p className="text-sm text-ink-soft">Selecting photos replaces the current showcase gallery.</p>
+            <input
+              accept="image/jpeg,image/png"
+              className="mt-3 block w-full text-sm text-ink-soft file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink hover:file:bg-canvas"
+              id="showcasePhotos"
+              multiple
+              onChange={handlePhotosChange}
+              type="file"
+            />
+            {showcasePhotos.length > 0 && (
+              <p className="field-hint">{showcasePhotos.length} photos selected</p>
+            )}
+            {(photoError || photoUploadError) && (
+              <p className="field-error">
+                {photoError || photoUploadError?.response?.data?.message || photoUploadError?.message}
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <button
+              className="btn-secondary"
+              disabled={!showcasePhotos.length || isSavingPhotos}
+              type="submit"
+            >
+              {isSavingPhotos ? 'Uploading…' : 'Replace showcase photos'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

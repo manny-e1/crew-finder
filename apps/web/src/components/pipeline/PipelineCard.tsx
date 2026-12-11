@@ -1,4 +1,5 @@
 import type { ApplicationStatus } from '@crew-finder/contracts';
+import { VideoCameraIcon } from '@heroicons/react/24/outline';
 import { DragEvent } from 'react';
 import { IApplication } from '../../services/applicationService';
 import { capitalizeFirstLetter } from '../../util/firstLetterCapitalizer';
@@ -34,7 +35,7 @@ function PipelineCard({
 
   return (
     <li
-      className={`cursor-grab rounded-lg border bg-white p-3 shadow-sm active:cursor-grabbing ${
+      className={`card cursor-grab p-4 transition-colors hover:border-brand-200 active:cursor-grabbing ${
         isMoving ? 'opacity-60' : ''
       }`}
       draggable
@@ -42,44 +43,41 @@ function PipelineCard({
       onDragEnd={onDragEnd}
     >
       <button
-        className="flex w-full items-center space-x-2 text-left"
+        className="flex w-full items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
         onClick={() => onOpen(application)}
         type="button"
       >
         {applicant?.avatar ? (
-          <img alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" src={applicant.avatar} />
+          <img alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" src={applicant.avatar} />
         ) : (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-medium text-indigo-700">
-            {applicant?.fullName?.charAt(0) ?? '?'}
-          </span>
+          <span className="avatar h-10 w-10 text-sm">{applicant?.fullName?.charAt(0) ?? '?'}</span>
         )}
-        <span className="min-w-0">
-          <span className="flex items-center space-x-1">
-            <span className="truncate font-medium text-gray-900">{applicant?.fullName}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1">
+            <span className="truncate text-sm font-semibold text-ink">{applicant?.fullName}</span>
             <VerifiedBadge verification={applicant?.verification} />
             {hasSelfTape && (
-              <svg
+              <VideoCameraIcon
                 aria-label="Has self-tape"
-                className="h-4 w-4 shrink-0 text-indigo-600"
-                fill="currentColor"
+                aria-hidden={false}
+                className="h-4 w-4 shrink-0 text-brand-600"
                 role="img"
-                viewBox="0 0 20 20"
-              >
-                <title>Has self-tape</title>
-                <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h8A1.5 1.5 0 0 1 13 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 2 14.5v-9Zm12 2.9 3.2-2a.5.5 0 0 1 .8.4v7.4a.5.5 0 0 1-.8.4L14 11.6V8.4Z" />
-              </svg>
+                title="Has self-tape"
+              />
             )}
           </span>
           {applicant?.talent && (
-            <span className="block text-xs text-gray-500">{capitalizeFirstLetter(applicant.talent)}</span>
+            <span className="block text-xs text-ink-muted">{capitalizeFirstLetter(applicant.talent)}</span>
           )}
         </span>
       </button>
-      <p className="mt-2 text-sm font-light text-gray-700 line-clamp-2">{application.applicationLetter}</p>
-      <label className="mt-2 block text-xs text-gray-500">
+      {application.applicationLetter && (
+        <p className="mt-3 line-clamp-2 text-sm text-ink-soft">{application.applicationLetter}</p>
+      )}
+      <label className="mt-3 block text-xs font-medium text-ink-muted">
         Move to
         <select
-          className="mt-1 block w-full rounded border-gray-300 py-1 text-sm"
+          className="input mt-1 py-2 text-sm"
           disabled={isMoving}
           onChange={(e) => {
             if (e.target.value) onMove(application, e.target.value as ApplicationStatus);

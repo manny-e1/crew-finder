@@ -1,5 +1,15 @@
 import type { ApplicationStatus } from '@crew-finder/contracts';
-import { STATUS_COLORS, statusLabel } from './pipeline';
+import { Status } from '../../enums/enums';
+import { statusLabel } from './pipeline';
+
+const BADGE_CLASSES: Record<ApplicationStatus, string> = {
+  [Status.APPLIED]: 'badge-neutral',
+  [Status.SHORTLISTED]: 'badge-info',
+  [Status.CALLBACK]: 'badge-warn',
+  [Status.OFFERED]: 'badge bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-200',
+  [Status.BOOKED]: 'badge-brand',
+  [Status.REJECTED]: 'badge-danger',
+};
 
 function StatusBadge({
   status,
@@ -9,11 +19,7 @@ function StatusBadge({
   className?: string;
 }) {
   return (
-    <span
-      className={`inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-sm font-medium ${
-        STATUS_COLORS[status] ?? 'bg-gray-100 text-gray-700'
-      } ${className}`}
-    >
+    <span className={`whitespace-nowrap ${BADGE_CLASSES[status] ?? 'badge-neutral'} ${className}`}>
       {statusLabel(status)}
     </span>
   );

@@ -1,3 +1,4 @@
+import { MicrophoneIcon, VideoCameraIcon } from '@heroicons/react/24/outline';
 import { useRef, useState } from 'react';
 import { mediaErrorMessage, validateMediaFile } from '../../services/mediaService';
 
@@ -35,25 +36,46 @@ function MediaUploadField({ kind, label, onUpload }: MediaUploadFieldProps) {
     }
   };
 
+  const Icon = kind === 'video' ? VideoCameraIcon : MicrophoneIcon;
+  const hint = kind === 'video' ? 'MP4, WebM or MOV' : 'MP3, M4A, WAV or OGG';
+
   return (
-    <div className="space-y-1">
-      <label className="inline-block cursor-pointer rounded-full border border-indigo-600 px-4 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50">
-        {progress === null ? label : `Uploading ${progress}%`}
+    <div className="w-full">
+      <label
+        className={`flex items-center gap-3 rounded-card border-2 border-dashed px-4 py-3.5 transition-colors ${
+          progress === null
+            ? 'cursor-pointer border-line bg-canvas hover:border-brand-300 hover:bg-brand-50'
+            : 'cursor-wait border-brand-200 bg-brand-50'
+        }`}
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand-600 ring-1 ring-line">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-ink">
+            {progress === null ? label : `Uploading ${progress}%`}
+          </span>
+          {progress === null ? (
+            <span className="block text-xs text-ink-muted">{hint}</span>
+          ) : (
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white">
+              <span
+                className="block h-full rounded-full bg-brand-600 transition-[width]"
+                style={{ width: `${progress}%` }}
+              />
+            </span>
+          )}
+        </span>
         <input
           ref={inputRef}
           type="file"
           accept={accept}
-          className="hidden"
+          className="sr-only"
           disabled={progress !== null}
           onChange={(e) => changeHandler(e.target.files?.[0])}
         />
       </label>
-      {progress !== null && (
-        <div className="h-1 w-48 overflow-hidden rounded bg-gray-200">
-          <div className="h-1 bg-indigo-600" style={{ width: `${progress}%` }} />
-        </div>
-      )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="field-error">{error}</p>}
     </div>
   );
 }
