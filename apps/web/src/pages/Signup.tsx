@@ -4,7 +4,7 @@ import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { ISignUpParams, signUpUser } from '../services/authService';
 import { useMutation, UseMutationResult } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { Gender, Role, Talent } from '../enums/enums';
 import Header from '../components/Header';
@@ -76,420 +76,274 @@ function Signup() {
     }
   };
 
+  const fieldErrors = error?.response?.data?.message as signupErrorResponse | undefined;
+  const fieldError = (key: keyof signupErrorResponse) =>
+    typeof fieldErrors === 'object' && fieldErrors?.[key] ? (
+      <p className="field-error">{fieldErrors[key]}</p>
+    ) : null;
+
   return (
     <>
       <Header />
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="rounded-lg bg-white py-8 px-6 shadow sm:px-10">
-          <form action="" className="mb-0 space-y-6">
-            <div>
-              <label
-                htmlFor="fullName"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Full Name
-              </label>
-              <div className="mt-1">
-                <input
-                  className="w-full rounded-lg  border-gray-300 shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-                  type="text"
-                  name="fullName"
-                  id="fullName"
-                  autoComplete="fullName"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </div>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .fullName && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).fullName}
-                  </p>
-                )}
-            </div>
+      <main className="flex justify-center px-4 py-10 sm:py-16">
+        <div className="w-full max-w-2xl">
+          <div className="mb-6 text-center">
+            <h1 className="page-title">Create your account</h1>
+            <p className="page-subtitle">Join Crew Finder to post auditions or get discovered.</p>
+          </div>
+          <div className="card-pad sm:p-8">
+            <form action="" className="space-y-8">
+              <section>
+                <h2 className="section-title">Account</h2>
+                <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label htmlFor="fullName" className="field-label">
+                      Full name
+                    </label>
+                    <input
+                      className="input"
+                      type="text"
+                      name="fullName"
+                      id="fullName"
+                      autoComplete="name"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                    />
+                    {fieldError('fullName')}
+                  </div>
 
-            <div>
-              <label
-                htmlFor="username"
-                className="text sm block font-medium text-gray-700"
-              >
-                Username
-              </label>
-              <div className="mt-1">
-                <input
-                  type="text"
-                  name="username"
-                  id="username"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full rounded-lg  border-gray-300 shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-                />
-              </div>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .username && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).username}
-                  </p>
-                )}
-            </div>
+                  <div>
+                    <label htmlFor="username" className="field-label">
+                      Username
+                    </label>
+                    <input
+                      type="text"
+                      name="username"
+                      id="username"
+                      autoComplete="username"
+                      required
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className="input"
+                    />
+                    {fieldError('username')}
+                  </div>
 
-            <div>
-              <label
-                htmlFor="email"
-                className="text sm block font-medium text-gray-700"
-              >
-                Email Address
-              </label>
-              <div className="mt-1">
-                <input
-                  type="email"
-                  name="email"
-                  id="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg  border-gray-300 shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-                />
-              </div>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .email && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).email}
-                  </p>
-                )}
-            </div>
+                  <div>
+                    <label htmlFor="email" className="field-label">
+                      Email address
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      id="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="input"
+                    />
+                    {fieldError('email')}
+                  </div>
 
-            <div>
-              <label
-                htmlFor="password"
-                className="text sm block font-medium text-gray-700"
-              >
-                Password
-              </label>
-              <div className="mt-1">
-                <input
-                  type="password"
-                  name="password"
-                  id="password"
-                  autoComplete="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg  border-gray-300 shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-                />
-              </div>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .password && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).password}
-                  </p>
-                )}
-            </div>
-
-            <div>
-              <label
-                htmlFor="birthdate"
-                className="text sm block font-medium text-gray-700"
-              >
-                Birth Date
-              </label>
-              <div className="mt-1">
-                <input
-                  type="date"
-                  name="birthdate"
-                  id="birthdate"
-                  autoComplete="birthdate"
-                  required
-                  value={birthdate}
-                  onChange={(e) => setBirthdate(e.target.value)}
-                  className="w-full rounded-lg  border-gray-300 shadow-sm
-                                        focus:border-indigo-500 focus:ring-indigo-500"
-                />
-              </div>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .birthdate && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).birthdate}
-                  </p>
-                )}
-            </div>
-
-            <div className="-mx-3 mb-2 flex flex-wrap">
-              <div className="mb-6 w-full px-3 md:mb-0 md:w-1/2">
-                <label
-                  className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-700"
-                  htmlFor="grid-city"
-                >
-                  Country
-                </label>
-                <CountryDropdown
-                  valueType="short"
-                  whitelist={['ET']}
-                  className='focus:border-gray-500" block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:bg-white focus:outline-none'
-                  value={country}
-                  disabled={false}
-                  onChange={(val) => setCountry(val)}
-                />
-              </div>
-              <div className="mb-6 w-full px-3 md:mb-0 md:w-1/2">
-                <label
-                  className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-700"
-                  htmlFor="grid-state"
-                >
-                  Region
-                </label>
-                <div className="relative">
-                  <RegionDropdown
-                    disableWhenEmpty={false}
-                    countryValueType="short"
-                    className='focus:border-gray-500" block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:bg-white focus:outline-none'
-                    country={country}
-                    value={region}
-                    onChange={(val) => setRegion(val)}
-                  />
+                  <div>
+                    <label htmlFor="password" className="field-label">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      name="password"
+                      id="password"
+                      autoComplete="new-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="input"
+                    />
+                    {fieldError('password')}
+                  </div>
                 </div>
-              </div>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .address && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).address}
-                  </p>
-                )}
-            </div>
-            <div>
-              <label
-                htmlFor="phoneNumber"
-                className="text sm block font-medium text-gray-700"
-              >
-                Phone Number
-              </label>
-              <PhoneInput
-                placeholder="Enter phone number"
-                country={country}
-                countries={['ET']}
-                name="phoneNumber"
-                className="w-full rounded-lg border-gray-300 shadow-sm
-                                focus:border-indigo-500 focus:ring-indigo-500"
-                id="phone"
-                value={phoneNumber}
-                onChange={(value) => setPhoneNumber(value)}
-              />
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .phoneNumber && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).phoneNumber}
-                  </p>
-                )}
-            </div>
+              </section>
 
-            <div className="-mx-3 mb-2 flex flex-wrap">
-              <div className="mb-6 w-full px-3 md:mb-0 md:w-1/2">
-                <label
-                  className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-700"
-                  htmlFor="grid-state"
-                >
-                  Role
-                </label>
-                <div className="relative">
-                  <select
-                    onChange={(e) => setRole(e.target.value as Role)}
-                    className="block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:border-gray-500 focus:bg-white focus:outline-none"
-                    id="grid-state"
-                  >
-                    <option value="">Select Role</option>
-                    {Object.values(Role)
-                      .filter((role) => role !== Role.admin)
-                      ?.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
+              <section className="border-t border-line-soft pt-8">
+                <h2 className="section-title">About you</h2>
+                <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label htmlFor="birthdate" className="field-label">
+                      Birth date
+                    </label>
+                    <input
+                      type="date"
+                      name="birthdate"
+                      id="birthdate"
+                      autoComplete="bday"
+                      required
+                      value={birthdate}
+                      onChange={(e) => setBirthdate(e.target.value)}
+                      className="input"
+                    />
+                    {fieldError('birthdate')}
+                  </div>
+
+                  <div>
+                    <label htmlFor="gender" className="field-label">
+                      Gender
+                    </label>
+                    <select
+                      onChange={(e) => setGender(e.target.value as Gender)}
+                      className="input"
+                      id="gender"
+                    >
+                      <option value="">Select gender</option>
+                      {Object.values(Gender)?.map((gender) => (
+                        <option key={gender} value={gender}>
+                          {gender}
                         </option>
                       ))}
-                  </select>
+                    </select>
+                    {fieldError('gender')}
+                  </div>
+
+                  <div>
+                    <label className="field-label" htmlFor="country">
+                      Country
+                    </label>
+                    <CountryDropdown
+                      id="country"
+                      valueType="short"
+                      whitelist={['ET']}
+                      className="input"
+                      value={country}
+                      disabled={false}
+                      onChange={(val) => setCountry(val)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="field-label" htmlFor="region">
+                      Region
+                    </label>
+                    <RegionDropdown
+                      id="region"
+                      disableWhenEmpty={false}
+                      countryValueType="short"
+                      className="input"
+                      country={country}
+                      value={region}
+                      onChange={(val) => setRegion(val)}
+                    />
+                  </div>
+                  {fieldError('address') && <div className="md:col-span-2 -mt-4">{fieldError('address')}</div>}
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="phone" className="field-label">
+                      Phone number
+                    </label>
+                    <PhoneInput
+                      placeholder="Enter phone number"
+                      country={country}
+                      countries={['ET']}
+                      name="phoneNumber"
+                      className="flex items-center gap-3"
+                      numberInputProps={{ className: 'input' }}
+                      id="phone"
+                      value={phoneNumber}
+                      onChange={(value) => setPhoneNumber(value)}
+                    />
+                    {fieldError('phoneNumber')}
+                  </div>
                 </div>
-                {error?.response?.data &&
-                  (error?.response?.data?.['message'] as signupErrorResponse)
-                    .role && (
-                    <p className="text-red-400">
-                      {
-                        (
-                          error?.response?.data?.[
-                            'message'
-                          ] as signupErrorResponse
-                        ).role
-                      }
-                    </p>
-                  )}
-              </div>
-              <div className="mb-6 w-full px-3 md:mb-0 md:w-1/2">
-                <label
-                  className="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-700"
-                  htmlFor="grid-state"
-                >
-                  Talent
-                </label>
-                <div className="relative">
-                  {role === Role.applicant ? (
+              </section>
+
+              <section className="border-t border-line-soft pt-8">
+                <h2 className="section-title">How you'll use Crew Finder</h2>
+                <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label className="field-label" htmlFor="role">
+                      Role
+                    </label>
                     <select
-                      onChange={(e) => setTalent(e.target.value as Talent)}
-                      className="block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:border-gray-500 focus:bg-white focus:outline-none"
-                      id="grid-state"
+                      onChange={(e) => setRole(e.target.value as Role)}
+                      className="input"
+                      id="role"
                     >
-                      {Object.values(Talent)
-                        .filter(
-                          (talent) =>
-                            talent !== Talent.PRODUCER &&
-                            talent !== Talent.DIRECTOR
-                        )
-                        ?.map((talent) => (
-                          <option key={talent} value={talent}>
-                            {talent}
+                      <option value="">Select role</option>
+                      {Object.values(Role)
+                        .filter((role) => role !== Role.admin)
+                        ?.map((role) => (
+                          <option key={role} value={role}>
+                            {role}
                           </option>
                         ))}
                     </select>
-                  ) : role === Role.proDirector ? (
-                    <select
-                      onChange={(e) => setTalent(e.target.value as Talent)}
-                      className="block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:border-gray-500 focus:bg-white focus:outline-none"
-                      id="grid-state"
-                    >
-                      {Object.values(Talent)
-                        .filter(
-                          (talent) =>
-                            talent === Talent.PRODUCER ||
-                            talent === Talent.DIRECTOR
-                        )
-                        ?.map((talent) => (
-                          <option key={talent} value={talent}>
-                            {talent}
-                          </option>
-                        ))}
-                    </select>
-                  ) : (
-                    <select
-                      className="block w-full appearance-none rounded border border-gray-200 bg-gray-200 py-3 px-4 pr-8 leading-tight text-gray-700 focus:border-gray-500 focus:bg-white focus:outline-none"
-                      id="grid-state"
-                      disabled
-                    >
-                      <option value="">-</option>
-                    </select>
-                  )}
+                    {fieldError('role')}
+                  </div>
+
+                  <div>
+                    <label className="field-label" htmlFor="talent">
+                      Talent
+                    </label>
+                    {role === Role.applicant ? (
+                      <select
+                        onChange={(e) => setTalent(e.target.value as Talent)}
+                        className="input"
+                        id="talent"
+                      >
+                        {Object.values(Talent)
+                          .filter(
+                            (talent) =>
+                              talent !== Talent.PRODUCER &&
+                              talent !== Talent.DIRECTOR
+                          )
+                          ?.map((talent) => (
+                            <option key={talent} value={talent}>
+                              {talent}
+                            </option>
+                          ))}
+                      </select>
+                    ) : role === Role.proDirector ? (
+                      <select
+                        onChange={(e) => setTalent(e.target.value as Talent)}
+                        className="input"
+                        id="talent"
+                      >
+                        {Object.values(Talent)
+                          .filter(
+                            (talent) =>
+                              talent === Talent.PRODUCER ||
+                              talent === Talent.DIRECTOR
+                          )
+                          ?.map((talent) => (
+                            <option key={talent} value={talent}>
+                              {talent}
+                            </option>
+                          ))}
+                      </select>
+                    ) : (
+                      <select className="input disabled:bg-canvas disabled:text-ink-muted" id="talent" disabled>
+                        <option value="">Choose a role first</option>
+                      </select>
+                    )}
+                    {fieldError('talent')}
+                  </div>
                 </div>
-                {error?.response?.data &&
-                  (error?.response?.data?.['message'] as signupErrorResponse)
-                    .talent && (
-                    <p className="text-red-400">
-                      {
-                        (
-                          error?.response?.data?.[
-                            'message'
-                          ] as signupErrorResponse
-                        ).talent
-                      }
-                    </p>
-                  )}
-              </div>
-            </div>
+              </section>
 
-            <div>
-              <label
-                htmlFor="Gender"
-                className="text sm block font-medium text-gray-700"
-              >
-                Gender
-              </label>
-              <select
-                onChange={(e) => setGender(e.target.value as Gender)}
-                className="w-full rounded-lg border-gray-300 shadow-sm
-                                focus:border-indigo-500 focus:ring-indigo-500"
-                // defaultValue={genderList[0].toUpperCase()}
-                id="phone"
-              >
-                <option value="">Select Gender</option>
-                {Object.values(Gender)?.map((gender) => (
-                  <option key={gender} value={gender}>
-                    {gender}
-                  </option>
-                ))}
-              </select>
-              {error?.response?.data &&
-                (error?.response?.data?.['message'] as signupErrorResponse)
-                  .gender && (
-                  <p className="text-red-400">
-                    {error?.response?.data &&
-                      (
-                        error?.response?.data?.[
-                          'message'
-                        ] as signupErrorResponse
-                      ).gender}
-                  </p>
-                )}
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                className="flex w-full justify-center rounded-md border 
-                                    border-transparent bg-indigo-600 py-2 px-4 text-sm 
-                                    font-medium text-white shadow-sm hover:bg-indigo-700 
-                                    focus:outline-none focus:ring-2 focus:ring-indigo-500 
-                                    focus:ring-offset-2"
-                onClick={submitHandler}
-              >
-                {isPending ? '...' : 'Sign up'}
+              <button type="submit" className="btn-primary w-full" disabled={isPending} onClick={submitHandler}>
+                {isPending ? 'Creating account…' : 'Sign up'}
               </button>
-            </div>
-          </form>
+            </form>
+          </div>
+          <p className="mt-6 text-center text-sm text-ink-soft">
+            Already have an account?{' '}
+            <Link className="link" to="/login">
+              Sign in
+            </Link>
+          </p>
         </div>
-      </div>
+      </main>
     </>
   );
 }

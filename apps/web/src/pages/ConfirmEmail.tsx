@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { CheckCircleIcon, EnvelopeIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { Logo } from '../components/Header';
 import { confirmEmail } from '../services/authService';
 
 function ConfirmEmail() {
@@ -24,15 +26,30 @@ function ConfirmEmail() {
       });
   }, [token]);
 
+  const confirmed = !failed && message.startsWith('Your email');
+  const Icon = failed ? ExclamationTriangleIcon : confirmed ? CheckCircleIcon : EnvelopeIcon;
+
   return (
-    <main className="mx-auto mt-12 max-w-md rounded-lg bg-white p-8 shadow">
-      <h1 className="text-2xl font-semibold">Email confirmation</h1>
-      <p className={failed ? 'mt-4 text-red-600' : 'mt-4'}>{message}</p>
-      {!failed && message.startsWith('Your email') && (
-        <Link className="mt-6 inline-block text-indigo-600" to="/login">
-          Sign in
-        </Link>
-      )}
+    <main className="flex min-h-screen flex-col items-center px-4 py-10 sm:py-16">
+      <div className="mb-8">
+        <Logo />
+      </div>
+      <div className="card-pad w-full max-w-md text-center sm:p-8">
+        <span
+          className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${
+            failed ? 'bg-red-50 text-red-600' : 'bg-brand-50 text-brand-600'
+          }`}
+        >
+          <Icon className="h-6 w-6" />
+        </span>
+        <h1 className="mt-4 text-xl font-semibold tracking-tight text-ink">Email confirmation</h1>
+        <p className={`mt-2 text-sm ${failed ? 'text-red-600' : 'text-ink-soft'}`}>{message}</p>
+        {confirmed && (
+          <Link className="btn-primary mt-6 w-full" to="/login">
+            Sign in
+          </Link>
+        )}
+      </div>
     </main>
   );
 }

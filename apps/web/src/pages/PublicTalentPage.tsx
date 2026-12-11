@@ -1,14 +1,16 @@
-import { MapPinIcon } from '@heroicons/react/24/solid';
+import { CheckBadgeIcon, LinkIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import CategoryButton from '../components/CategoryButton';
+import { useAtomValue } from 'jotai';
+import { Link, useParams } from 'react-router-dom';
+import { currentUserAtom } from '../atoms/localStorageAtoms';
 import Header from '../components/Header';
 import ProfileMedia from '../components/media/ProfileMedia';
 import ShareButton from '../components/sharing/ShareButton';
 import VerifiedBadge from '../components/trust/VerifiedBadge';
 import { getPublicTalent } from '../services/publicService';
+import { capitalizeFirstLetter } from '../util/firstLetterCapitalizer';
 
 function externalUrl(value: string) {
   try {
@@ -22,18 +24,19 @@ function externalUrl(value: string) {
 function LinkList({ heading, items }: { heading: string; items: string[] }) {
   return (
     <div>
-      <h3 className="font-semibold">{heading}</h3>
-      <ul className="mt-1 list-inside list-disc space-y-1">
+      <h3 className="text-sm font-semibold text-ink">{heading}</h3>
+      <ul className="mt-2 space-y-1.5">
         {items.map((item) => {
           const safe = externalUrl(item);
           return (
-            <li key={item}>
+            <li className="flex items-start gap-2 text-sm" key={item}>
+              <LinkIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
               {safe ? (
-                <a className="break-all text-indigo-700 underline" href={safe} rel="noopener noreferrer" target="_blank">
+                <a className="link break-all" href={safe} rel="noopener noreferrer" target="_blank">
                   {item}
                 </a>
               ) : (
-                <span className="break-all">{item}</span>
+                <span className="break-all text-ink-soft">{item}</span>
               )}
             </li>
           );
@@ -45,6 +48,7 @@ function LinkList({ heading, items }: { heading: string; items: string[] }) {
 
 function PublicTalentPage() {
   const { id = '' } = useParams();
+  const currentUser = useAtomValue(currentUserAtom);
   const { data: talent, isPending, error } = useQuery({
     queryKey: ['publicTalent', id],
     queryFn: () => getPublicTalent(id),
@@ -63,13 +67,15 @@ function PublicTalentPage() {
 
   let content;
   if (isPending) {
-    content = <p className="p-5 text-center">Loading…</p>;
+    content = <div className="empty">Loading profile…</div>;
   } else if (error || !talent) {
     const notFound = (error as AxiosError | null)?.response?.status === 404;
     content = (
-      <p className="p-5 text-center">
-        {notFound ? 'This profile is not available.' : 'Could not load this profile. Please try again.'}
-      </p>
+      <div className="empty">
+        <p className="font-medium text-ink">
+          {notFound ? 'This profile is not available.' : 'Could not load this profile. Please try again.'}
+        </p>
+      </div>
     );
   } else {
     const hasPortfolio =
@@ -78,52 +84,72 @@ function PublicTalentPage() {
       talent.showcaseVids?.length ||
       talent.certifications?.length;
     content = (
-      <article className="border bg-white">
-        <div className="flex items-center border-b-2 px-5 py-4">
-          {talent.avatar ? (
-            <img alt="" className="h-20 w-20 rounded-full object-cover" src={externalUrl(talent.avatar) || ''} />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gray-200 text-2xl text-gray-600">
-              {talent.fullName.charAt(0)}
-            </div>
-          )}
-          <div className="pl-4 sm:pl-8">
-            <div className="flex items-center space-x-2">
-              <h1 className="text-2xl">{talent.fullName}</h1>
-              <VerifiedBadge verification={talent.verification} className="h-6" />
-              <ShareButton kind="talent" id={talent._id} title={talent.fullName} />
-            </div>
-            {talent.address && (
-              <p className="flex items-center text-sm">
-                <MapPinIcon className="h-4 pr-1 text-blue-600" />
-                {talent.address.region},{' '}
-                {talent.address.country === 'ET' ? 'Ethiopia' : talent.address.country}
-              </p>
+      <div className="space-y-6">
+        <article className="card">
+          <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8">
+            {talent.avatar ? (
+              <img
+                alt=""
+                className="h-24 w-24 shrink-0 rounded-full object-cover ring-4 ring-brand-50"
+                src={externalUrl(talent.avatar) || ''}
+              />
+            ) : (
+              <span className="avatar h-24 w-24 text-3xl ring-4 ring-brand-50">{talent.fullName.charAt(0)}</span>
             )}
-          </div>
-        </div>
-        <div className="space-y-3 border-b-2 px-5 py-4">
-          {talent.talent && <h2 className="text-xl font-bold">{talent.talent}</h2>}
-          {talent.bio && <p className="whitespace-pre-line text-sm font-light md:text-base">{talent.bio}</p>}
-          {talent.otherTalents?.length ? (
-            <div>
-              <h3 className="font-semibold">Other talents</h3>
-              <div className="mt-1 flex flex-wrap">
-                {talent.otherTalents.map((other) => (
-                  <CategoryButton key={other} text={other} />
-                ))}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="page-title">{talent.fullName}</h1>
+                <VerifiedBadge verification={talent.verification} className="h-6" />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-soft">
+                {talent.talent && <span className="badge-brand px-3 py-1 text-sm">{talent.talent}</span>}
+                {talent.address && (
+                  <span className="flex items-center gap-1.5">
+                    <MapPinIcon className="h-4 w-4 text-ink-muted" />
+                    {talent.address.region},{' '}
+                    {talent.address.country === 'ET' ? 'Ethiopia' : talent.address.country}
+                  </span>
+                )}
               </div>
             </div>
-          ) : null}
-        </div>
-        <section className="space-y-4 border-b-2 px-5 py-4">
-          <h2 className="text-xl font-bold">Portfolio and credentials</h2>
+            <div className="shrink-0">
+              <ShareButton kind="talent" id={talent._id} title={talent.fullName} />
+            </div>
+          </div>
+          {Boolean(talent.bio || talent.otherTalents?.length) && (
+            <div className="space-y-5 border-t border-line-soft p-6 md:p-8">
+              {talent.bio && (
+                <div>
+                  <h2 className="section-title">About</h2>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft md:text-base">
+                    {talent.bio}
+                  </p>
+                </div>
+              )}
+              {talent.otherTalents?.length ? (
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Other talents</h3>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {talent.otherTalents.map((other) => (
+                      <span className="badge-neutral px-3 py-1 text-sm" key={other}>
+                        {capitalizeFirstLetter(other)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </article>
+
+        <section className="card-pad space-y-5">
+          <h2 className="section-title">Portfolio and credentials</h2>
           {talent.showcasePics?.length ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {talent.showcasePics.map((photo, index) => (
                 <img
                   alt={`${talent.fullName} showcase ${index + 1}`}
-                  className="h-40 w-full rounded-lg object-cover"
+                  className="aspect-[4/3] w-full rounded-xl object-cover"
                   key={`${photo}${index}`}
                   loading="lazy"
                   src={externalUrl(photo) || ''}
@@ -135,25 +161,48 @@ function PublicTalentPage() {
           {talent.showcaseVids?.length ? <LinkList heading="Video work" items={talent.showcaseVids} /> : null}
           {talent.certifications?.length ? (
             <div>
-              <h3 className="font-semibold">Certifications</h3>
-              <ul className="mt-1 list-inside list-disc space-y-1 text-gray-700">
+              <h3 className="text-sm font-semibold text-ink">Certifications</h3>
+              <ul className="mt-2 space-y-1.5">
                 {talent.certifications.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li className="flex items-start gap-2 text-sm text-ink-soft" key={item}>
+                    <CheckBadgeIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                    {item}
+                  </li>
                 ))}
               </ul>
             </div>
           ) : null}
-          {!hasPortfolio && <p className="text-sm text-gray-500">No work samples or credentials added yet.</p>}
+          {!hasPortfolio && <p className="text-sm text-ink-muted">No work samples or credentials added yet.</p>}
         </section>
+
         <ProfileMedia userId={talent._id} isOwner={false} />
-      </article>
+
+        {!currentUser && (
+          <section className="rounded-card bg-brand-600 p-6 text-white md:flex md:items-center md:justify-between md:p-8">
+            <div>
+              <h2 className="text-lg font-semibold">Find talent like {talent.fullName.split(' ')[0]}</h2>
+              <p className="mt-1 text-sm text-brand-100">
+                Join Crew Finder to post auditions, discover crews and get discovered.
+              </p>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-3 md:mt-0 md:shrink-0">
+              <Link className="btn bg-white text-brand-700 hover:bg-brand-50" to="/signup">
+                Sign up free
+              </Link>
+              <Link className="btn text-white hover:bg-brand-700" to="/login">
+                Sign in
+              </Link>
+            </div>
+          </section>
+        )}
+      </div>
     );
   }
 
   return (
     <>
       <Header />
-      <main className="mx-auto mt-5 max-w-5xl px-2 pb-10">{content}</main>
+      <main className="mx-auto w-full max-w-4xl px-4 py-8 md:px-6">{content}</main>
     </>
   );
 }
