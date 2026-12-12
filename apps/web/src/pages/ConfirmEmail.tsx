@@ -49,6 +49,11 @@ function ConfirmEmail() {
             Sign in
           </Link>
         )}
+        {failed && (
+          <Link className="btn-secondary mt-6 w-full" to="/login">
+            Back to sign in
+          </Link>
+        )}
       </div>
     </main>
   );
