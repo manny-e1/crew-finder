@@ -55,7 +55,7 @@ export enum Language {
   SIDAMIGNA = 'Sidamigna',
   WOLAYTIGNA = 'Wolaytigna',
   ENGLISH = 'English',
-  MANDARIN = 'Mandrin',
+  MANDARIN = 'Mandarin',
   SPANISH = 'Spanish',
-  DEUTCH = 'Deutch',
+  GERMAN = 'German',
 }

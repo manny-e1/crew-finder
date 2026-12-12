@@ -78,7 +78,7 @@ function OthersPage() {
     useMutation<IAuditionPost, Error, ICreateAuditionPostParams>(
       { mutationFn: (data) => createAuditionPost(data as Required<ICreateAuditionPostParams>), onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ['auditionPosts'] });
-          navigate('/?tab=recent');
+          navigate('/');
         } }
     );
 
