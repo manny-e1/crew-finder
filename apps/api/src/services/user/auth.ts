@@ -72,6 +72,7 @@ async function loginUser({ email, password }) {
 
   return {
     id: user._id,
+    fullName: user.fullName,
     role: user.role,
     isActive: user.isActive,
     talent: user.talent,

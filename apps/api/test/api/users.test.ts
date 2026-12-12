@@ -37,6 +37,7 @@ describe('login', () => {
       .send({ email: user.email, password: PASSWORD })
       .expect(200);
     expect(res.body.token).toEqual(expect.any(String));
+    expect(res.body.fullName).toBe(user.fullName);
   });
 
   test('gives the same answer for a wrong password and an unknown email', async () => {

@@ -135,7 +135,11 @@ function Header() {
                 aria-label="Your profile"
                 className="avatar ml-2 h-9 w-9 text-xs ring-2 ring-transparent hover:ring-brand-200"
               >
-                <UserIcon className="h-4 w-4" />
+                {currentUser.fullName ? (
+                  currentUser.fullName.charAt(0).toUpperCase()
+                ) : (
+                  <UserIcon className="h-4 w-4" />
+                )}
               </Link>
               <button
                 onClick={logoutHandler}

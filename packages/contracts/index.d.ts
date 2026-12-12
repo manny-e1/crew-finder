@@ -72,6 +72,7 @@ export interface SignUpRequest {
 
 export interface SignInResponse {
   id: string;
+  fullName?: string;
   role: Role;
   isActive: boolean;
   talent?: Talent;
